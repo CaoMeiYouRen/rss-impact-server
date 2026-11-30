@@ -15,6 +15,7 @@ import { CustomQuery } from '@/db/models/custom-query.entity'
 import { Category } from '@/db/models/category.entity'
 import { Hook } from '@/db/models/hook.entity'
 import { ProxyConfig } from '@/db/models/proxy-config.entity'
+import { hookQueue } from '@/utils/queue'
 
 // Mock modules that cause side effects
 jest.mock('@/utils/queue', () => ({
@@ -93,6 +94,7 @@ describe('TasksService retryDb', () => {
     })
 
     beforeEach(async () => {
+        jest.clearAllMocks()
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 TasksService,
@@ -177,5 +179,18 @@ describe('TasksService retryDb', () => {
         await expect((service as any).retryDb(operation)).rejects.toThrow()
         // 默认 maxRetries=5，retryBackoff 在 retries>=maxRetries 时抛出
         expect(operation).toHaveBeenCalledTimes(5)
+    })
+
+    it('triggerHooks 不应触发其他用户的 hook', async () => {
+        const feedRepository = (service as any).feedRepository
+        feedRepository.findOne.mockResolvedValue({
+            id: 1,
+            userId: 1,
+            hooks: [{ id: 1, userId: 2, isReversed: false, type: 'webhook', config: {} }],
+        })
+
+        await (service as any).triggerHooks({ id: 1, userId: 1 } as Feed, [{ id: 1 } as Article])
+
+        expect(hookQueue.add).not.toHaveBeenCalled()
     })
 })

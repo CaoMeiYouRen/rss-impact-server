@@ -17,7 +17,7 @@ import { CrudRouteForFind } from '@/interfaces/avue'
 import { User } from '@/db/models/user.entity'
 import { CurrentUser } from '@/decorators/current-user.decorator'
 import { HttpError } from '@/models/http-error'
-import { getConditions, checkAuth } from '@/utils/check'
+import { getConditions, checkAuth, assertOwnedRelations, enforceUserId, filterOwnedRelations } from '@/utils/check'
 import { __DEV__, PAGE_LIMIT_MAX } from '@/app.config'
 import { Role } from '@/constant/role'
 import { AclBase } from '@/db/models/acl-base.entity'
@@ -149,7 +149,6 @@ export class AclCrudController {
             where = {},
             page = 1,
             sort = {},
-            relations = [],
         } = query
         let { limit = 10, skip = 0 } = query
         limit = user?.roles?.includes(Role.admin) ? limit : Math.min(limit, PAGE_LIMIT_MAX)
@@ -166,12 +165,13 @@ export class AclCrudController {
                 // id: 'DESC',
                 // createdAt: 'DESC',
             }, this?.__OPTIONS__?.order, sort),
-            relations: uniq([...relations, ...this?.__OPTIONS__?.relations || []]),
+            // 关联关系由服务端固定，避免客户端通过 relations 遍历到 user 等敏感实体
+            relations: this?.__OPTIONS__?.relations || [],
             select: uniq([...this?.__OPTIONS__?.select || []]) as any,
         })
         return {
             total,
-            data,
+            data: data.map((item) => filterOwnedRelations(item, this?.__OPTIONS__?.relations ?? [])),
             lastPage: Math.ceil(total / limit),
             currentPage: page,
         }
@@ -196,7 +196,7 @@ export class AclCrudController {
         if (!document) {
             throw new HttpError(404, '该 Id 对应的资源不存在！')
         }
-        return document
+        return filterOwnedRelations(document, this?.__OPTIONS__?.relations ?? [])
     }
 
     @ApiResponse({ status: 201, type: CrudPlaceholderDto })
@@ -216,6 +216,7 @@ export class AclCrudController {
         if (body.updatedAt) {
             delete body.updatedAt
         }
+        await assertOwnedRelations(this.repository, body as any, user)
         const newDocument = await this.repository.save(this.repository.create(body))
         return newDocument
     }
@@ -227,9 +228,6 @@ export class AclCrudController {
         __DEV__ && this.logger.debug(JSON.stringify(body, null, 4))
         const id = body.id
         delete body.user // 以 userId 字段为准
-        if (!body.userId) {
-            body.userId = user.id
-        }
         if (body.createdAt) {
             delete body.createdAt
         }
@@ -251,6 +249,8 @@ export class AclCrudController {
         if (!document) {
             throw new HttpError(404, '该 Id 对应的资源不存在！')
         }
+        enforceUserId(user, body, document.userId)
+        await assertOwnedRelations(this.repository, body as any, user)
         const updatedDocument = await this.repository.save(this.repository.create(body)) // 使用 save 解决多对多的情况下保存的问题
         return updatedDocument
     }

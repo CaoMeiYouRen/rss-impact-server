@@ -32,7 +32,7 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     }
 
     async validate(id: number) {
-        const user = await this.userService.findOne({
+        const user = await this.userService.findOneWithAccessToken({
             id,
         })
         if (!user) {

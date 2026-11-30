@@ -8,7 +8,7 @@ import { Category, CreateCategory, FindCategory, UpdateCategory } from '@/db/mod
 import { User } from '@/db/models/user.entity'
 import { CurrentUser } from '@/decorators/current-user.decorator'
 import { HttpError } from '@/models/http-error'
-import { checkAuth } from '@/utils/check'
+import { checkAuth, assertOwnedRelations, enforceUserId } from '@/utils/check'
 import { __DEV__ } from '@/app.config'
 
 @UseSession()
@@ -58,6 +58,7 @@ export class CategoryController {
         }
         delete body.user // 以 userId 字段为准
         body.userId = user.id // 以 userId 字段为准
+        await assertOwnedRelations(this.repository, body as any, user)
 
         const category = await this.repository.save(this.repository.create(body))
 
@@ -71,9 +72,6 @@ export class CategoryController {
         __DEV__ && this.logger.debug(JSON.stringify(body, null, 4))
         const id = body.id
         delete body.user // 以 userId 字段为准
-        if (!body.userId) {
-            body.userId = user.id
-        }
         const document = await this.repository.findOne({
             where: {
                 id,
@@ -86,6 +84,7 @@ export class CategoryController {
         if (!document) {
             throw new HttpError(404, '该 Id 对应的资源不存在！')
         }
+        enforceUserId(user, body, document.userId)
 
         const userId = user.id
         const { name } = body
@@ -100,6 +99,7 @@ export class CategoryController {
         if (oldCategory && oldCategory.id !== id) {
             throw new HttpError(400, '已存在相同名称的分类！')
         }
+        await assertOwnedRelations(this.repository, body as any, user)
         const updatedDocument = await this.repository.save(this.repository.create(body)) // 使用 save 解决多对多的情况下保存的问题
         return updatedDocument
     }

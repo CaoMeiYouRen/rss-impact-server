@@ -28,6 +28,7 @@ import { Article } from '@/db/models/article.entity'
 import { Hook } from '@/db/models/hook.entity'
 import { ajax } from '@/utils/ajax'
 import { createProxyFetch } from '@/utils/proxy-fetch'
+import { filterOwnedRelations } from '@/utils/check'
 import { buildRequestErrorLog, truncateLogValue } from '@/utils/request-log'
 import { SsrfBlockedError, assertSafeUrl } from '@/utils/ssrf-guard'
 import { Resource } from '@/db/models/resource.entiy'
@@ -149,6 +150,9 @@ export class TasksService implements OnApplicationBootstrap {
      */
     async getRssContent(feed: Feed, rss?: Record<string, any> & Parser.Output<Record<string, any>>) {
         const { id: fid, url, userId: uid, isFullText = false } = feed
+        if (feed.proxyConfig && feed.proxyConfig.userId !== feed.userId) {
+            feed.proxyConfig = undefined
+        }
         let proxyUrl = feed.proxyConfig?.url
         const key = `rss:${fid}:errorCount`
         try {
@@ -164,10 +168,9 @@ export class TasksService implements OnApplicationBootstrap {
             if (!rss) {
                 if (feed.proxyConfigId && !feed.proxyConfig) {
                     const newFeed = await this.feedRepository.findOne({ where: { id: fid }, relations: ['proxyConfig'] })
-                    if (!newFeed.proxyConfig?.url) {
-                        throw new Error(`订阅 id: ${feed.id} 的 proxyConfig 为空！`)
-                    }
-                    proxyUrl = newFeed.proxyConfig?.url
+                    proxyUrl = newFeed?.proxyConfig?.userId === newFeed?.userId
+                        ? newFeed.proxyConfig?.url
+                        : undefined
                 }
                 const maxRetries = feed.maxRetries || 0
 
@@ -287,7 +290,8 @@ export class TasksService implements OnApplicationBootstrap {
         }
         // 拉取最新的 hook 配置
         // ；如果有 反转触发下限，则大于 反转触发下限 才触发 && (hook.reverseLimit ? hook.reverseLimit > count : true)
-        const hooks = (await this.feedRepository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'], select: ['hooks'] }))
+        const feedWithHooks = await this.feedRepository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'], select: ['hooks'] })
+        const hooks = filterOwnedRelations(feedWithHooks, ['proxyConfig', 'hooks', 'hooks.proxyConfig'])
             ?.hooks // 处理反转触发的 Hook；只触发 notification/webhook 类型的
             ?.filter((hook) => hook.isReversed && ['notification', 'webhook'].includes(hook.type))
 
@@ -395,7 +399,8 @@ export class TasksService implements OnApplicationBootstrap {
      * @param articles
      */
     private async triggerHooks(feed: Feed, articles: Article[]) {
-        const hooks = (await this.feedRepository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'], select: ['hooks'] }))// 拉取最新的 hook 配置
+        const feedWithHooks = await this.feedRepository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'], select: ['hooks'] })// 拉取最新的 hook 配置
+        const hooks = filterOwnedRelations(feedWithHooks, ['proxyConfig', 'hooks', 'hooks.proxyConfig'])
             ?.hooks
             ?.filter((hook) => !hook.isReversed) // 排除反转触发的
         if (!hooks?.length || !articles?.length) {
@@ -1431,6 +1436,7 @@ EXAMPLE JSON ERROR OUTPUT:
             const userIds = uniq(customQueries.map((e) => e.userId))
             // 禁用不包含任何 Hook 和 自定义查询的订阅
             feeds.forEach((feed) => {
+                filterOwnedRelations(feed, ['hooks', 'customQueries', 'category', 'category.customQueries'])
                 if (feed.hooks?.length > 0 || feed.customQueries?.length > 0 || feed.category?.customQueries?.length > 0) {
                     this.logger.log(`订阅: ${feed.title}(id: ${feed.id}) 包含 Hook 或 自定义查询，无需禁用`)
                     return

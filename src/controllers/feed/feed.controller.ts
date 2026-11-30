@@ -12,7 +12,7 @@ import { AclCrud, initAvueCrudColumn } from '@/decorators/acl-crud.decorator'
 import { User } from '@/db/models/user.entity'
 import { CurrentUser } from '@/decorators/current-user.decorator'
 import { HttpError } from '@/models/http-error'
-import { checkAuth } from '@/utils/check'
+import { checkAuth, assertOwnedRelations, enforceUserId, filterOwnedRelations } from '@/utils/check'
 import { TasksService } from '@/services/tasks/tasks.service'
 import { isId } from '@/decorators/is-id.decorator'
 import { opmlParse, opmlStringify, rssParserURL } from '@/utils/rss-helper'
@@ -95,6 +95,7 @@ export class FeedController {
         if (await this.repository.count({ where: { url, userId } })) {
             throw new HttpError(400, '已存在相同 URL 的订阅！')
         }
+        await assertOwnedRelations(this.repository, body as any, user)
         const rss = await rssParserURL(url)
         const { title, description, image } = rss || {}
         // TODO 修复 postgres 数据库插入新数据时，bigserial 类型的 id 返回的是 string 类型
@@ -219,7 +220,11 @@ export class FeedController {
      * @returns
      */
     private async getFeedRelations(feed: Feed) {
-        return this.repository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'] })
+        const feedWithRelations = await this.repository.findOne({ where: { id: feed.id }, relations: ['proxyConfig', 'hooks', 'hooks.proxyConfig'] })
+        if (!feedWithRelations) {
+            return feedWithRelations
+        }
+        return filterOwnedRelations(feedWithRelations, ['proxyConfig', 'hooks', 'hooks.proxyConfig'])
     }
 
     @ApiResponse({ status: 200, type: String })
@@ -233,8 +238,9 @@ export class FeedController {
             },
             relations: ['category'],
         })
+        feeds.forEach((feed) => filterOwnedRelations(feed, ['category']))
 
-        const groups = groupBy(feeds, (feed) => feed.category?.name)
+        const groups = groupBy(feeds, (feed) => feed.category?.name || '未分类')
 
         const subs: Sub2[] = Object.entries(groups).map(([key, group]) => ({
             text: key,
@@ -271,6 +277,7 @@ export class FeedController {
         }
         delete body.user // 以 userId 字段为准
         body.userId = user.id // 以 userId 字段为准
+        await assertOwnedRelations(this.repository, body as any, user)
 
         const feed = await this.repository.save(this.repository.create(body))
         if (feed.isEnabled) {
@@ -286,9 +293,6 @@ export class FeedController {
         __DEV__ && this.logger.debug(JSON.stringify(body, null, 4))
         const id = body.id
         delete body.user // 以 userId 字段为准
-        if (!body.userId) {
-            body.userId = user.id
-        }
         if (!body.proxyConfigId) {
             delete body.proxyConfig
         }
@@ -304,6 +308,7 @@ export class FeedController {
         if (!document) {
             throw new HttpError(404, '该 Id 对应的资源不存在！')
         }
+        enforceUserId(user, body, document.userId)
         const userId = user.id
         const { url } = body
         const oldFeed = url
@@ -317,6 +322,7 @@ export class FeedController {
         if (oldFeed && oldFeed.id !== id) {
             throw new HttpError(400, '已存在相同 URL 的订阅！')
         }
+        await assertOwnedRelations(this.repository, body as any, user)
         const updatedFeed = await this.repository.save(this.repository.create(body)) // 使用 save 解决多对多的情况下保存的问题
         if (updatedFeed.isEnabled) {
             await this.tasksService.disableFeedTask(updatedFeed, true) // 先禁用再启用

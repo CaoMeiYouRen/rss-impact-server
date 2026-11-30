@@ -1,10 +1,12 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common'
-import { FindOptionsWhere, Repository } from 'typeorm'
+import { hash } from 'bcrypt'
+import { FindOptionsWhere, IsNull, Repository } from 'typeorm'
 import { InjectRepository } from '@nestjs/typeorm'
 import { CreateUser, UpdateUser, User } from '@/db/models/user.entity'
 import { HttpError } from '@/models/http-error'
 import { ADMIN_EMAIL, ADMIN_PASSWORD, ENABLE_DEMO_ACCOUNT } from '@/app.config'
 import { Role } from '@/constant/role'
+import { getAccessToken } from '@/utils/helper'
 
 @Injectable()
 export class UserService implements OnApplicationBootstrap {
@@ -17,6 +19,26 @@ export class UserService implements OnApplicationBootstrap {
     async onApplicationBootstrap() {
         await this.initAdmin()
         await this.initDemoAccount()
+        await this.initAccessTokens()
+    }
+
+    private async initAccessTokens() {
+        const users = await this.userRepository.find({
+            where: { accessToken: IsNull() },
+            select: ['id'],
+        })
+        if (!users.length) {
+            return
+        }
+        // 使用 update 绕过 @BeforeUpdate 钩子，避免为历史用户补 token 时触发邮箱校验
+        for (const user of users) {
+            try {
+                await this.userRepository.update(user.id, { accessToken: getAccessToken('rss-impact') })
+            } catch (error) {
+                this.logger.error(`补齐用户 ${user.id} 的 accessToken 失败: ${error?.message}`)
+            }
+        }
+        this.logger.log(`已为 ${users.length} 个用户补齐 accessToken`)
     }
 
     private async initAdmin() {
@@ -81,11 +103,16 @@ export class UserService implements OnApplicationBootstrap {
         })
     }
 
+    async findOneWithAccessToken(where: FindOptionsWhere<User>) {
+        return this.userRepository.createQueryBuilder('user')
+            .where(where)
+            .addSelect('user.accessToken')
+            .getOne()
+    }
+
     async findOneById(id: number) {
-        return this.userRepository.findOne({
-            where: {
-                id,
-            },
+        return this.findOneWithAccessToken({
+            id,
         })
     }
 
@@ -103,17 +130,18 @@ export class UserService implements OnApplicationBootstrap {
 
     async update(user: UpdateUser) {
         const id = user.id
-        if (!user.password) {
+        if (user.password) {
+            // repository.update 不会触发 @BeforeUpdate，需要显式哈希
+            user.password = await hash(user.password, 10)
+        } else {
             delete user.password
         }
         await this.userRepository.update({
             id,
         }, user)
         //   await  this.userRepository.save(this.userRepository.create(user))
-        return this.userRepository.findOne({
-            where: {
-                id,
-            },
+        return this.findOneWithAccessToken({
+            id,
         })
     }
 

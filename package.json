@@ -37,6 +37,7 @@
     "test:startup": "tsx scripts/ci/check-startup.mts",
     "test:docker": "sh scripts/ci/test-docker-sqlite.sh",
     "test:benchmarks": "tsx benchmarks/index.mts",
+    "audit:relations": "tsx scripts/audit-cross-tenant-relations.mts",
     "commit": "cz",
     "prepare": "husky install",
     "docs:dev": "vitepress dev .",

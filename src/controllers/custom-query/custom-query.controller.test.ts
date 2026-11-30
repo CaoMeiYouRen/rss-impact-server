@@ -120,7 +120,7 @@ describe('CustomQueryController.customQuery', () => {
         const custom = createCustomQuery({
             filter: { time: 3600 } as CustomQuery['filter'],
             scope: 'feed',
-            feeds: [{ id: 1 }, { id: 2 }] as CustomQuery['feeds'],
+            feeds: [{ id: 1, userId: 1 }, { id: 2, userId: 1 }] as CustomQuery['feeds'],
         })
         const { controller, articleRepository } = createController({ custom })
         const res = createResponse()

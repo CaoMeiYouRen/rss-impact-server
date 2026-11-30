@@ -136,12 +136,12 @@ export class User extends Base {
         unique: true,
         length: 128,
         nullable: true,
+        select: false, // 默认不随实体查询返回，仅在明确需要的接口中 addSelect
     })
     accessToken: string
 
     @BeforeInsert()
-    @BeforeUpdate()
-    private createAccessToken() { // 初始化 accessToken
+    private createAccessToken() { // 初始化 accessToken；更新时不自动轮换
         if (!this.accessToken) {
             this.accessToken = getAccessToken('rss-impact')
         }

@@ -18,7 +18,7 @@ import json from '@/views/json'
 import { CacheService } from '@/services/cache/cache.service'
 import { User } from '@/db/models/user.entity'
 import { CurrentUser } from '@/decorators/current-user.decorator'
-import { checkAuth } from '@/utils/check'
+import { checkAuth, assertOwnedRelations, enforceUserId, filterOwnedRelations } from '@/utils/check'
 import { to } from '@/utils/helper'
 
 @AclCrud({
@@ -91,6 +91,7 @@ export class CustomQueryController {
             if (key !== custom.key) {
                 throw new HttpError(403, '错误的 key，没有权限访问！')
             }
+            filterOwnedRelations(custom, ['categories', 'categories.feeds', 'feeds'])
             const { name, format, filter = {}, url, scope, categories = [], feeds = [], useAiSummary, appendAiSummary } = custom
             const { limit, time } = filter
             if (!custom.userId) {
@@ -173,9 +174,6 @@ export class CustomQueryController {
     async update(@Body() body: UpdateCustomQuery, @CurrentUser() user: User) {
         const id = body.id
         delete body.user // 以 userId 字段为准
-        if (!body.userId) {
-            body.userId = user.id
-        }
         if (!id) {
             throw new HttpError(400, 'update 必须要有 id')
         }
@@ -191,6 +189,8 @@ export class CustomQueryController {
         if (!document) {
             throw new HttpError(404, '该 Id 对应的资源不存在！')
         }
+        enforceUserId(user, body, document.userId)
+        await assertOwnedRelations(this.repository, body as any, user)
         const updatedDocument = await this.repository.save(this.repository.create(body)) // 使用 save 解决多对多的情况下保存的问题
         // 删除原有缓存
         const cacheKey = `custom-query-rss:${id}:${document.key}`

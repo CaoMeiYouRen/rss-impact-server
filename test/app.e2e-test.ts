@@ -8,12 +8,16 @@ import request from 'supertest'
 import { Express } from 'express'
 import jestOpenAPI from 'jest-openapi'
 import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm'
-import { Repository } from 'typeorm'
+import { DataSource, Repository } from 'typeorm'
 import { AppModule } from '../src/app.module'
 import { TasksService } from '../src/services/tasks/tasks.service'
 import { sessionMiddleware } from '../src/middlewares/session.middleware'
 import { entities } from '../src/db/database.module'
 import { User } from '../src/db/models/user.entity'
+import { Feed } from '../src/db/models/feed.entity'
+import { Hook } from '../src/db/models/hook.entity'
+import { Category } from '../src/db/models/category.entity'
+import { CustomQuery } from '../src/db/models/custom-query.entity'
 import { VALIDATION_PIPE_OPTIONS } from '../src/constant/validation-pipe'
 
 const openApiSpecObject = fs.readJSONSync(path.join(__dirname, './openapi.json'))
@@ -24,9 +28,15 @@ describe('AppController (e2e)', () => {
     let app: INestApplication<Express>
     let cookie: string
     let userRepository: Repository<User>
+    let feedRepository: Repository<Feed>
+    let hookRepository: Repository<Hook>
+    let categoryRepository: Repository<Category>
+    let customQueryRepository: Repository<CustomQuery>
     const tasksService = {
-         
         onApplicationBootstrap: () => { },
+        disableFeedTask: jest.fn(),
+        enableFeedTask: jest.fn(),
+        getRssContent: jest.fn(),
     }
 
     beforeAll(async () => {
@@ -84,6 +94,10 @@ describe('AppController (e2e)', () => {
         app.use(sessionMiddleware)
         await app.init()
         userRepository = app.get<Repository<User>>(getRepositoryToken(User))
+        feedRepository = app.get<Repository<Feed>>(getRepositoryToken(Feed))
+        hookRepository = app.get<Repository<Hook>>(getRepositoryToken(Hook))
+        categoryRepository = app.get<Repository<Category>>(getRepositoryToken(Category))
+        customQueryRepository = app.get<Repository<CustomQuery>>(getRepositoryToken(CustomQuery))
     }, 60000)
 
     afterAll(async () => {
@@ -134,6 +148,13 @@ describe('AppController (e2e)', () => {
             .expect(401)
     }, 10000)
 
+    function findUserWithToken(id: number) {
+        return userRepository.createQueryBuilder('user')
+            .where({ id })
+            .addSelect('user.accessToken')
+            .getOne()
+    }
+
     describe('POST /api/user/me - cross-user isolation', () => {
         const suffix = Date.now()
         let userA: User
@@ -171,7 +192,7 @@ describe('AppController (e2e)', () => {
         })
 
         it('不能通过 body.id 修改其他用户，也不能泄露对方 accessToken', async () => {
-            const userBBefore = await userRepository.findOne({ where: { id: userB.id } })
+            const userBBefore = await findUserWithToken(userB.id)
             const response = await request(app.getHttpServer())
                 .post('/api/user/me')
                 .set('Cookie', sessionCookie)
@@ -181,19 +202,240 @@ describe('AppController (e2e)', () => {
             expect(response.body.id).toBe(userA.id)
             expect(response.body.accessToken).not.toBe(userBBefore.accessToken)
 
-            const userAAfter = await userRepository.findOne({ where: { id: userA.id } })
-            const userBAfter = await userRepository.findOne({ where: { id: userB.id } })
+            const userAAfter = await findUserWithToken(userA.id)
+            const userBAfter = await findUserWithToken(userB.id)
             expect(response.body.accessToken).toBe(userAAfter.accessToken)
             expect(userAAfter.username).toBe(`pwned-${suffix}`)
             expect(userBAfter.username).toBe(userB.username)
             expect(userBAfter.accessToken).toBe(userBBefore.accessToken)
         }, 30000)
 
+        it('GET /api/user/me 仍返回本人 accessToken', async () => {
+            const response = await request(app.getHttpServer())
+                .get('/api/user/me')
+                .set('Cookie', sessionCookie)
+                .expect(200)
+            expect(response.body.accessToken).toBe(userA.accessToken)
+        }, 10000)
+
         it('未登录时返回 401', async () => {
             await request(app.getHttpServer())
                 .post('/api/user/me')
                 .send({ id: userB.id })
                 .expect(401)
+        }, 10000)
+    })
+
+    describe('资源关联权限（跨用户）', () => {
+        const suffix = Date.now()
+        let userA: User
+        let userB: User
+        let cookieA: string
+        let feedA: Feed
+        let categoryA: Category
+        let categoryB: Category
+        let hookB: Hook
+        let queryA: CustomQuery
+
+        beforeAll(async () => {
+            userA = await userRepository.save(userRepository.create({
+                username: `e2e-rel-a-${suffix}`,
+                email: `e2e-rel-a-${suffix}@example.com`,
+                password: 'password-a',
+                roles: ['user'],
+            }))
+            userB = await userRepository.save(userRepository.create({
+                username: `e2e-rel-b-${suffix}`,
+                email: `e2e-rel-b-${suffix}@example.com`,
+                password: 'password-b',
+                roles: ['user'],
+            }))
+            categoryA = await categoryRepository.save(categoryRepository.create({
+                name: `category-a-${suffix}`,
+                userId: userA.id,
+            }))
+            categoryB = await categoryRepository.save(categoryRepository.create({
+                name: `category-b-${suffix}`,
+                userId: userB.id,
+            }))
+            feedA = await feedRepository.save(feedRepository.create({
+                url: `https://example.com/a-${suffix}.xml`,
+                title: `feed-a-${suffix}`,
+                cron: 'EVERY_10_MINUTES',
+                isEnabled: false,
+                categoryId: categoryA.id,
+                userId: userA.id,
+            }))
+            hookB = await hookRepository.save(hookRepository.create({
+                name: `hook-b-${suffix}`,
+                type: 'webhook',
+                config: { url: 'https://example.com/hook', method: 'GET' },
+                filter: {},
+                filterout: {},
+                isReversed: false,
+                userId: userB.id,
+            }))
+            queryA = await customQueryRepository.save(customQueryRepository.create({
+                name: `query-a-${suffix}`,
+                scope: 'all',
+                format: 'rss2.0',
+                key: `query-key-a-${suffix}`,
+                filter: {},
+                filterout: {},
+                userId: userA.id,
+            }))
+            const login = await request(app.getHttpServer())
+                .post('/api/auth/login')
+                .send({ username: userA.username, password: 'password-a' })
+                .expect(201)
+            cookieA = login.headers['set-cookie'][0].split(';')[0]
+        }, 30000)
+
+        afterAll(async () => {
+            if (feedA?.id) {
+                await feedRepository.delete(feedA.id)
+            }
+            if (hookB?.id) {
+                await hookRepository.delete(hookB.id)
+            }
+            if (queryA?.id) {
+                await customQueryRepository.delete(queryA.id)
+            }
+            if (categoryA?.id) {
+                await categoryRepository.delete(categoryA.id)
+            }
+            if (categoryB?.id) {
+                await categoryRepository.delete(categoryB.id)
+            }
+            if (userA?.id) {
+                await userRepository.delete(userA.id)
+            }
+            if (userB?.id) {
+                await userRepository.delete(userB.id)
+            }
+        })
+
+        it('不能把他人 Hook 关联到自己的订阅', async () => {
+            await request(app.getHttpServer())
+                .put('/api/feed')
+                .set('Cookie', cookieA)
+                .send({ id: feedA.id, hooks: [{ id: hookB.id }] })
+                .expect(403)
+
+            const saved = await feedRepository.findOne({ where: { id: feedA.id }, relations: ['hooks'] })
+            expect(saved.hooks ?? []).toHaveLength(0)
+        }, 10000)
+
+        it('不能把订阅分类改成他人的分类', async () => {
+            await request(app.getHttpServer())
+                .put('/api/feed')
+                .set('Cookie', cookieA)
+                .send({ id: feedA.id, categoryId: categoryB.id })
+                .expect(403)
+
+            const saved = await feedRepository.findOne({ where: { id: feedA.id } })
+            expect(saved.categoryId).toBe(categoryA.id)
+        }, 10000)
+
+        it('不能通过 userId 把订阅过户给他人', async () => {
+            await request(app.getHttpServer())
+                .put('/api/feed')
+                .set('Cookie', cookieA)
+                .send({ id: feedA.id, userId: userB.id })
+                .expect(200)
+
+            const saved = await feedRepository.findOne({ where: { id: feedA.id } })
+            expect(saved.userId).toBe(userA.id)
+        }, 10000)
+
+        it('不能把他人订阅关联到自己的自定义查询', async () => {
+            const feedB = await feedRepository.save(feedRepository.create({
+                url: `https://example.com/b-${suffix}.xml`,
+                title: `feed-b-${suffix}`,
+                cron: 'EVERY_10_MINUTES',
+                isEnabled: false,
+                categoryId: categoryB.id,
+                userId: userB.id,
+            }))
+            try {
+                await request(app.getHttpServer())
+                    .put('/api/custom-query')
+                    .set('Cookie', cookieA)
+                    .send({ id: queryA.id, scope: 'feed', feeds: [{ id: feedB.id }] })
+                    .expect(403)
+            } finally {
+                await feedRepository.delete(feedB.id)
+            }
+        }, 10000)
+
+        it('不能通过 userId 把自己的自定义查询过户给他人', async () => {
+            await request(app.getHttpServer())
+                .put('/api/custom-query')
+                .set('Cookie', cookieA)
+                .send({ id: queryA.id, userId: userB.id })
+                .expect(200)
+
+            const saved = await customQueryRepository.findOne({ where: { id: queryA.id } })
+            expect(saved.userId).toBe(userA.id)
+        }, 10000)
+
+        it('列表接口不再接受客户端 relations，不能借此读取 user/accessToken', async () => {
+            const response = await request(app.getHttpServer())
+                .get('/api/feed')
+                .query({ query: JSON.stringify({ relations: ['user'], where: { id: feedA.id } }) })
+                .set('Cookie', cookieA)
+                .expect(200)
+
+            const data = response.body.data as any[]
+            expect(data).toHaveLength(1)
+            expect(data[0].user).toBeUndefined()
+            expect(JSON.stringify(response.body)).not.toContain(userA.accessToken)
+        }, 10000)
+
+        it('允许关联自己的资源', async () => {
+            const response = await request(app.getHttpServer())
+                .put('/api/feed')
+                .set('Cookie', cookieA)
+                .send({ id: feedA.id, categoryId: categoryA.id })
+                .expect(200)
+            expect(response.body.categoryId).toBe(categoryA.id)
+        }, 10000)
+
+        it('创建时也不能关联他人 Hook', async () => {
+            await request(app.getHttpServer())
+                .post('/api/feed')
+                .set('Cookie', cookieA)
+                .send({
+                    url: `https://example.com/create-${suffix}.xml`,
+                    title: `create-${suffix}`,
+                    cron: 'EVERY_10_MINUTES',
+                    isEnabled: false,
+                    categoryId: categoryA.id,
+                    hooks: [{ id: hookB.id }],
+                })
+                .expect(403)
+        }, 10000)
+
+        it('历史跨用户关联在读取时会被过滤', async () => {
+            const dataSource = app.get(DataSource)
+            await dataSource.query('INSERT INTO feed_hooks_hook (feedId, hookId) VALUES (?, ?)', [feedA.id, hookB.id])
+            try {
+                const detail = await request(app.getHttpServer())
+                    .get(`/api/feed/${feedA.id}`)
+                    .set('Cookie', cookieA)
+                    .expect(200)
+                expect(detail.body.hooks ?? []).toHaveLength(0)
+                expect(JSON.stringify(detail.body)).not.toContain(hookB.name)
+
+                const list = await request(app.getHttpServer())
+                    .get('/api/feed')
+                    .query({ query: JSON.stringify({ where: { id: feedA.id } }) })
+                    .set('Cookie', cookieA)
+                    .expect(200)
+                expect(list.body.data[0].hooks ?? []).toHaveLength(0)
+            } finally {
+                await dataSource.query('DELETE FROM feed_hooks_hook WHERE feedId = ? AND hookId = ?', [feedA.id, hookB.id])
+            }
         }, 10000)
     })
 })

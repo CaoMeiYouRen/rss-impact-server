@@ -1,5 +1,5 @@
 import { Like, Between } from 'typeorm'
-import { checkAuth, getConditions } from './check'
+import { checkAuth, getConditions, filterOwnedRelations } from './check'
 import { Role } from '@/constant/role'
 import { AclBase } from '@/db/models/acl-base.entity'
 import { User } from '@/db/models/user.entity'
@@ -106,5 +106,56 @@ describe('getConditions', () => {
             ...mockWhereUnknownOp,
             userId: 2,
         })
+    })
+})
+
+describe('filterOwnedRelations', () => {
+    it('过滤跨用户的数组与嵌套关系', () => {
+        const feed: any = {
+            id: 1,
+            userId: 1,
+            proxyConfig: { id: 2, userId: 2 },
+            hooks: [
+                { id: 1, userId: 1, proxyConfig: { id: 1, userId: 1 } },
+                { id: 2, userId: 2, proxyConfig: { id: 2, userId: 2 } },
+            ],
+        }
+
+        filterOwnedRelations(feed, ['proxyConfig', 'hooks', 'hooks.proxyConfig'])
+
+        expect(feed.proxyConfig).toBeUndefined()
+        expect(feed.hooks).toHaveLength(1)
+        expect(feed.hooks[0].id).toBe(1)
+        expect(feed.hooks[0].proxyConfig.id).toBe(1)
+    })
+
+    it('保留自己的关联', () => {
+        const feed: any = {
+            userId: 1,
+            hooks: [{ id: 1, userId: 1 }],
+            customQueries: [{ id: 1, userId: 1 }],
+        }
+
+        filterOwnedRelations(feed, ['hooks', 'customQueries'])
+
+        expect(feed.hooks).toHaveLength(1)
+        expect(feed.customQueries).toHaveLength(1)
+    })
+
+    it('处理 null 与空数组', () => {
+        expect(filterOwnedRelations(null, ['hooks'])).toBeNull()
+        const feed: any = { userId: 1, hooks: [] }
+        filterOwnedRelations(feed, ['hooks'])
+        expect(feed.hooks).toEqual([])
+    })
+
+    it('缺少 userId 的关联按 fail-closed 过滤', () => {
+        const feed: any = {
+            userId: 1,
+            hooks: [{ id: 1 }, { id: 2, userId: 1 }],
+        }
+        filterOwnedRelations(feed, ['hooks'])
+        expect(feed.hooks).toHaveLength(1)
+        expect(feed.hooks[0].id).toBe(2)
     })
 })
