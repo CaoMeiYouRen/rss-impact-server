@@ -1,3 +1,5 @@
+import path from 'path'
+import fs from 'fs-extra'
 import session, { CookieOptions, SessionOptions, Store } from 'express-session'
 import ms from 'ms'
 import Database from 'better-sqlite3'
@@ -17,6 +19,8 @@ if (REDIS_URL) {
         prefix: 'rss-impact:',
     })
 } else {
+    // 模块导入时就会打开数据库，必须确保目录已存在（CI/首次启动时 data 目录可能尚未创建）
+    fs.ensureDirSync(path.dirname(DATABASE_PATH))
     const db = new Database(DATABASE_PATH)
     try {
         configureSqliteConnection(db)
