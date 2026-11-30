@@ -1,5 +1,17 @@
 # rss-impact-server
 
+## [1.19.10](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.9...v1.19.10) (2026-11-30)
+
+
+### 🐛 Bug 修复
+
+* **release:** 使用 cmyr-config 3.1.x 适配 writer 9 ([9c328c1](https://github.com/CaoMeiYouRen/rss-impact-server/commit/9c328c1))
+* **release:** 恢复 CHANGELOG 自动更新 ([e971987](https://github.com/CaoMeiYouRen/rss-impact-server/commit/e971987))
+* **security:** 复用 ajax 逐跳校验 AI 请求重定向 ([7bee596](https://github.com/CaoMeiYouRen/rss-impact-server/commit/7bee596))
+* **security:** 改密轮换 token 并吊销会话 ([62f8a1f](https://github.com/CaoMeiYouRen/rss-impact-server/commit/62f8a1f))
+* **security:** 校验代理地址并收敛 ajax 错误日志 ([22d529e](https://github.com/CaoMeiYouRen/rss-impact-server/commit/22d529e))
+* **security:** 生产环境隐藏 5xx 异常详情 ([fc20223](https://github.com/CaoMeiYouRen/rss-impact-server/commit/fc20223))
+
 ## [1.19.9](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.8...v1.19.9) (2026-11-30)
 
 
