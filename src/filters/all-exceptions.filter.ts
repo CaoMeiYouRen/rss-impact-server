@@ -52,6 +52,10 @@ export class AllExceptionsFilter<T extends Error> implements ExceptionFilter {
         } else if (e instanceof Error) {
             message = e.message
         }
+        // 生产环境不向客户端暴露 5xx 的内部异常详情，真实错误只写日志
+        if (statusCode >= HttpStatusCode.INTERNAL_SERVER_ERROR && !__DEV__) {
+            message = ErrorMessageList.get(statusCode) || '服务器内部错误'
+        }
         if (__DEV__ && e instanceof Error) {
             stack = e.stack
             this.logger.error(message, e?.stack)
