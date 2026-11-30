@@ -312,6 +312,68 @@ export async function assertSafeUrl(rawUrl: string, options: AssertSafeUrlOption
     return url
 }
 
+const PROXY_PROTOCOLS = ['http:', 'https:', 'socks:', 'socks5:']
+
+function parseProxyUrl(rawUrl: string): URL {
+    let url: URL
+    try {
+        url = new URL(rawUrl)
+    } catch {
+        throw new SsrfBlockedError(`无效的代理 URL：${rawUrl}`)
+    }
+    if (!PROXY_PROTOCOLS.includes(url.protocol)) {
+        throw new SsrfBlockedError(`不支持的代理协议：${url.protocol}`)
+    }
+    if (!url.hostname) {
+        throw new SsrfBlockedError(`代理 URL 缺少主机名：${rawUrl}`)
+    }
+    return url
+}
+
+/**
+ * 同步校验代理地址，用于 DTO 校验。域名解析结果由请求阶段校验。
+ */
+export function isSafeProxyUrl(rawUrl: string, options: SsrfGuardOptions = {}): boolean {
+    try {
+        const url = parseProxyUrl(rawUrl)
+        if (!isSsrfGuardEnabled()) {
+            return true
+        }
+        const host = normalizeHostname(url.hostname)
+        if (isIP(host)) {
+            return !isBlockedAddress(host, options)
+        }
+        const context = getContext(options)
+        if (!host.includes('.') && !context.allowPrivateNetwork) {
+            return false
+        }
+        return true
+    } catch {
+        return false
+    }
+}
+
+/**
+ * 请求前校验代理地址，避免通过代理连接内网或云元数据。
+ */
+export async function assertSafeProxyUrl(rawUrl: string, options: AssertSafeUrlOptions = {}): Promise<URL> {
+    const url = parseProxyUrl(rawUrl)
+    if (!isSsrfGuardEnabled()) {
+        return url
+    }
+    const host = normalizeHostname(url.hostname)
+    if (isIP(host)) {
+        if (isBlockedAddress(host, options)) {
+            throw new SsrfBlockedError(`禁止使用内网代理地址：${host}`, host)
+        }
+        return url
+    }
+    if (options.resolve) {
+        await resolveAndAssertSafe(host, options)
+    }
+    return url
+}
+
 /**
  * 同步校验 URL，用于 DTO 校验。不做 DNS 解析，域名由连接时校验。
  */

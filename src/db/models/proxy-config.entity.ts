@@ -30,7 +30,7 @@ export class ProxyConfig extends AclBase {
     @SetAclCrudField({
         search: true,
     })
-    @ApiProperty({ title: '代理URL', description: '支持 http/https/socks/socks5 协议。例如 http://127.0.0.1:8080', example: 'http://127.0.0.1:8080' })
+    @ApiProperty({ title: '代理URL', description: '支持 http/https/socks/socks5 协议。内网或本地代理需配置 SSRF_ALLOW_PRIVATE_NETWORK=true 或 SSRF_ALLOWED_CIDRS', example: 'http://proxy.example.com:8080' })
     @IsHttpHttpsSocksSocks5Url({}, {
         require_tld: false, // 是否要顶级域名
     })

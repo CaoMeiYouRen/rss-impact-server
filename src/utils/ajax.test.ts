@@ -80,6 +80,30 @@ describe('ajax SSRF guard', () => {
         await expect(ajax({ url: `${baseUrl}/ok` })).rejects.toMatchObject({ name: 'SsrfBlockedError' })
     })
 
+    it('should block unsafe proxy urls before requesting', async () => {
+        const ajax = await importAjax()
+        await expect(ajax({
+            url: 'http://8.8.8.8/',
+            proxyUrl: 'http://127.0.0.1:8080',
+        })).rejects.toMatchObject({ name: 'SsrfBlockedError' })
+    })
+
+    it('should not log sensitive headers on error', async () => {
+        const ajax = await importAjax(true)
+        const errorSpy = jest.spyOn(console, 'error').mockImplementation()
+        try {
+            await expect(ajax({
+                url: `${baseUrl}/error`,
+                headers: { Authorization: 'Bearer sk-SECRET-123' } as any,
+            })).rejects.toBeDefined()
+            const output = errorSpy.mock.calls.flat().join(' ')
+            expect(output).not.toContain('sk-SECRET-123')
+            expect(output).not.toContain('Bearer')
+        } finally {
+            errorSpy.mockRestore()
+        }
+    })
+
     it('should allow loopback requests when private network is enabled', async () => {
         const ajax = await importAjax(true)
         const response = await ajax({ url: `${baseUrl}/ok` })

@@ -1,5 +1,5 @@
 import dns from 'dns'
-import { assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, isBlockedAddress, isSafeHttpUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
+import { assertSafeProxyUrl, assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, isBlockedAddress, isSafeHttpUrl, isSafeProxyUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
 
 const strictOptions = {
     allowPrivateNetwork: false,
@@ -197,6 +197,57 @@ describe('assertSafeUrlsInValue', () => {
             PROXY_URL: 'http://127.0.0.1:7890/',
             url: 'https://example.com/',
         }, { ...strictOptions, skipKeys: ['proxy'] })).resolves.toBeUndefined()
+    })
+})
+
+describe('proxy url guard', () => {
+    it('should allow public proxy urls', () => {
+        expect(isSafeProxyUrl('http://proxy.example.com:8080', strictOptions)).toBe(true)
+        expect(isSafeProxyUrl('socks5://proxy.example.com:1080', strictOptions)).toBe(true)
+    })
+
+    it('should allow proxy urls with credentials', () => {
+        expect(isSafeProxyUrl('http://user:pass@proxy.example.com:8080', strictOptions)).toBe(true)
+    })
+
+    it('should reject internal proxy urls by default', () => {
+        expect(isSafeProxyUrl('http://127.0.0.1:8080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('socks5://10.0.0.1:1080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('http://localhost:8080', strictOptions)).toBe(false)
+    })
+
+    it('should always reject metadata proxy urls', () => {
+        expect(isSafeProxyUrl('http://169.254.169.254:80', allowPrivateOptions)).toBe(false)
+    })
+
+    it('should allow internal proxy urls when private network is enabled', () => {
+        expect(isSafeProxyUrl('http://127.0.0.1:8080', allowPrivateOptions)).toBe(true)
+    })
+
+    it('should reject unsupported protocols', () => {
+        expect(isSafeProxyUrl('ftp://proxy.example.com:21', strictOptions)).toBe(false)
+    })
+
+    it('should reject normalized internal proxy literals', () => {
+        expect(isSafeProxyUrl('http://[::1]:8080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('http://2130706433:8080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('http://0x7f000001:8080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('http://0177.0.0.1:8080', strictOptions)).toBe(false)
+        expect(isSafeProxyUrl('http://user:p@ss@127.0.0.1:8080', strictOptions)).toBe(false)
+    })
+
+    it('should reject internal proxy at request time', async () => {
+        await expect(assertSafeProxyUrl('http://127.0.0.1:8080', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(assertSafeProxyUrl('http://169.254.169.254:80', allowPrivateOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
+
+    it('should allow public proxy at request time', async () => {
+        await expect(assertSafeProxyUrl('http://proxy.example.com:8080', strictOptions)).resolves.toBeInstanceOf(URL)
+    })
+
+    it('should resolve proxy hostname when requested', async () => {
+        await expect(assertSafeProxyUrl('http://localhost:8080', { ...strictOptions, resolve: true })).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(assertSafeProxyUrl('http://localhost:8080', { ...allowPrivateOptions, resolve: true })).resolves.toBeInstanceOf(URL)
     })
 })
 

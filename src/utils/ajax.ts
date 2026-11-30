@@ -2,7 +2,7 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse, Method, AxiosRequ
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import { isHttpURL, isSocksUrl } from './helper'
-import { assertSafeUrl, createSafeAgents } from './ssrf-guard'
+import { assertSafeProxyUrl, assertSafeUrl, createSafeAgents } from './ssrf-guard'
 
 export interface AjaxConfig {
     url: string
@@ -14,6 +14,7 @@ export interface AjaxConfig {
     baseURL?: string
     responseType?: ResponseType
     proxyUrl?: string
+    signal?: AbortSignal
 }
 
 const axiosInstance = axios.create({}) // 创建 axios 实例，防止全局污染
@@ -48,8 +49,11 @@ export function getHttpAgent(proxyUrl: string) {
  */
 export async function ajax<T = any>(config: AjaxConfig): Promise<AxiosResponse<T>> {
     try {
-        const { url, query = {}, data, method = 'GET', headers = {}, timeout = 10000, baseURL, responseType, proxyUrl } = config
+        const { url, query = {}, data, method = 'GET', headers = {}, timeout = 10000, baseURL, responseType, proxyUrl, signal } = config
         const targetUrl = baseURL ? new URL(url, baseURL).toString() : url
+        if (proxyUrl) {
+            await assertSafeProxyUrl(proxyUrl, { resolve: true })
+        }
         const proxyAgent = getHttpAgent(proxyUrl)
         const agents = proxyAgent
             ? { httpAgent: proxyAgent, httpsAgent: proxyAgent }
@@ -67,15 +71,16 @@ export async function ajax<T = any>(config: AjaxConfig): Promise<AxiosResponse<T
             data,
             timeout,
             responseType,
+            signal,
             ...agents,
             proxy: false,
         }, targetUrl, Boolean(proxyAgent))
     } catch (error) {
-        if (error.toJSON) {
-            console.error(error.toJSON())
-        } else {
-            console.error(error)
-        }
+        // 不打印 config/headers，避免 Authorization、Cookie 等敏感信息落日志
+        const status = error?.response?.status
+        const code = error?.code
+        const message = error?.message ?? 'unknown error'
+        console.error(`ajax 请求失败${status ? ` status=${status}` : ''}${code ? ` code=${code}` : ''}: ${message}`)
         throw error
     }
 }
