@@ -3,6 +3,7 @@ import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Repository } from 'typeorm'
 import { InjectRepository } from '@nestjs/typeorm'
 import { compare } from 'bcrypt'
+import { pick } from 'lodash'
 import { ICrudQuery } from '../acl-crud/acl-crud.controller'
 import { CreateUser, FindUser, UpdateMe, UpdateUser, User } from '@/db/models/user.entity'
 import { CrudQuery } from '@/decorators/crud-query.decorator'
@@ -143,7 +144,8 @@ export class UserController {
         if (body.email && body.email !== user.email && await this.userService.findOne({ email: body.email })) {
             throw new HttpError(400, '邮箱已存在！')
         }
-        const newUser = await this.userService.update(body)
+        // 只允许修改 username/email，目标用户始终是当前登录用户，禁止请求体覆盖 id
+        const newUser = await this.userService.update({ ...pick(body, ['username', 'email']), id: user.id })
         return newUser
     }
 

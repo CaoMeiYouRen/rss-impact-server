@@ -4984,11 +4984,6 @@
             "UpdateMe": {
                 "type": "object",
                 "properties": {
-                    "id": {
-                        "type": "number",
-                        "title": "ID",
-                        "example": 1
-                    },
                     "username": {
                         "type": "string",
                         "title": "用户名",

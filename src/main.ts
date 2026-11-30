@@ -22,6 +22,7 @@ import { AllExceptionsFilter } from './filters/all-exceptions.filter'
 import { AppModule } from './app.module'
 import { DATABASE_DIR } from './db/database.module'
 import { OIDCUserService } from './services/oidc/oidc-user.service'
+import { VALIDATION_PIPE_OPTIONS } from './constant/validation-pipe'
 
 moduleAlias.addAlias('@', path.join(__dirname, './'))
 
@@ -86,14 +87,7 @@ async function bootstrap() {
     // app.use(helmet({}))
     app.useGlobalFilters(new AllExceptionsFilter())
     app.useGlobalInterceptors(new TimeoutInterceptor())
-    app.useGlobalPipes(new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        skipUndefinedProperties: true, // 忽略 undefined。如果是 undefined ，表明该字段没有更新
-        // skipMissingProperties: true,
-        // forbidNonWhitelisted: true,
-        enableDebugMessages: __DEV__,
-    }))
+    app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS))
     if (SESSION_SECRET) {
         app.use(cookieParser(SESSION_SECRET))
     }

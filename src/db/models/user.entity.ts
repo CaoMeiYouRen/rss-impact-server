@@ -168,7 +168,8 @@ export class CreateUser extends OmitType(User, ['id', 'createdAt', 'updatedAt', 
 
 export class UpdateUser extends PartialType(OmitType(User, ['createdAt', 'updatedAt', 'accessToken'] as const)) { }
 
-export class UpdateMe extends PartialType(PickType(User, ['id', 'username', 'email'] as const)) { }
+// 个人信息更新只允许修改 username/email，id 必须由当前登录用户决定
+export class UpdateMe extends PartialType(PickType(User, ['username', 'email'] as const)) { }
 
 export class FindUser extends FindPlaceholderDto<User> {
 
