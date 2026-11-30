@@ -73,7 +73,7 @@
     "connect-history-api-fallback": "^2.0.0",
     "connect-redis": "^8.1.0",
     "cookie-parser": "^1.4.7",
-    "cron": "4.4.0",
+    "cron": "4.4.2",
     "dayjs": "^1.11.23",
     "dotenv": "^18.0.10",
     "entities": "^9.0.0",
