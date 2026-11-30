@@ -1,6 +1,15 @@
-import axios, { type Method } from 'axios'
-import { getHttpAgent } from './ajax'
-import { assertSafeUrl } from './ssrf-guard'
+import axios, { AxiosRequestHeaders, type Method } from 'axios'
+import { ajax } from './ajax'
+
+const EMPTY_BODY_STATUS = [204, 205, 304]
+
+function createResponse(data: any, status: number, statusText: string, headers: HeadersInit) {
+    return new Response(EMPTY_BODY_STATUS.includes(status) ? null : data, {
+        status,
+        statusText: statusText || '',
+        headers,
+    })
+}
 
 function getRequestUrl(input: RequestInfo | URL): string {
     if (typeof input === 'string') {
@@ -14,41 +23,33 @@ function getRequestUrl(input: RequestInfo | URL): string {
 
 /**
  * OpenAI 7.x 移除了 httpAgent，改为依赖 fetch。
- * 通过 axios + 现有的代理 Agent 实现一个 fetch 兼容函数，保持 http/https/socks 代理能力。
- *
- * 所有请求都会先经过 SSRF 校验；没有配置代理时直接复用原生 fetch，保持流式响应等原有行为。
+ * 通过 ajax 实现 fetch 兼容函数，复用逐跳 SSRF 校验、代理与安全 Agent。
  */
 export function createProxyFetch(proxyUrl?: string): typeof fetch {
-    const proxyAgent = getHttpAgent(proxyUrl)
-    if (!proxyAgent) {
-        const originalFetch = globalThis.fetch.bind(globalThis)
-        return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-            await assertSafeUrl(getRequestUrl(input), { resolve: true })
-            return originalFetch(input, init)
-        }
-    }
-    const agents = { httpAgent: proxyAgent, httpsAgent: proxyAgent }
     return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const url = getRequestUrl(input)
-        await assertSafeUrl(url, { resolve: true })
         const headers: Record<string, string> = {}
         new Headers(init?.headers).forEach((value, key) => {
             headers[key] = value
         })
-        const response = await axios.request({
-            url,
-            method: (init?.method || 'GET') as Method,
-            headers,
-            data: init?.body,
-            signal: init?.signal as AbortSignal,
-            ...agents,
-            responseType: 'text',
-            validateStatus: () => true,
-        })
-        return new Response(response.data, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers as HeadersInit,
-        })
+        try {
+            const response = await ajax({
+                url,
+                method: (init?.method || 'GET') as Method,
+                headers: headers as AxiosRequestHeaders,
+                data: init?.body as any,
+                signal: init?.signal as AbortSignal,
+                proxyUrl,
+                responseType: 'text',
+                // 保持 fetch 语义：不注入隐式超时，由 init.signal 控制
+                timeout: 0,
+            })
+            return createResponse(response.data, response.status, response.statusText, response.headers as HeadersInit)
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response) {
+                return createResponse(error.response.data, error.response.status, error.response.statusText, error.response.headers as HeadersInit)
+            }
+            throw error
+        }
     }
 }
