@@ -1,5 +1,66 @@
 # rss-impact-server
 
+## [1.19.9](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.8...v1.19.9) (2026-11-30)
+
+
+### 🐛 Bug 修复
+
+* **security:** 修复关联资源越权与跨租户数据泄露 ([bf06d38](https://github.com/CaoMeiYouRen/rss-impact-server/commit/bf06d38ceec769a35e52308908e80756cc906aee))
+
+## [1.19.8](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.7...v1.19.8) (2026-11-30)
+
+
+### 🐛 Bug 修复
+
+* **security:** 修复个人信息更新接口的越权写入 ([908d50c](https://github.com/CaoMeiYouRen/rss-impact-server/commit/908d50c98c429e02a1304ccccfae1139874651b3))
+* **session:** 确保会话数据库目录存在 ([2a78278](https://github.com/CaoMeiYouRen/rss-impact-server/commit/2a782784882913f13e9949677c0b501811a88848))
+
+## [1.19.7](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.6...v1.19.7) (2026-11-28)
+
+
+### 🐛 Bug 修复
+
+* **custom-query:** 修复未设置过滤时间时的 TypeORM 查询报错 ([4b2bf71](https://github.com/CaoMeiYouRen/rss-impact-server/commit/4b2bf71ae68571024a743a1905930ae65814f694))
+
+## [1.19.6](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.5...v1.19.6) (2026-11-24)
+
+
+### 🐛 Bug 修复
+
+* **ci:** 为工作流添加最小权限 ([fb9de25](https://github.com/CaoMeiYouRen/rss-impact-server/commit/fb9de251cc294308f42ed971bff8eb9365ece315))
+* **deps:** 修复 Dependabot 告警 ([2c336b1](https://github.com/CaoMeiYouRen/rss-impact-server/commit/2c336b14199feefd1b21bd17329037a535d807e1))
+* **security:** 收口绕过 ajax 的 RSS 与 AI 出站请求 ([882f43e](https://github.com/CaoMeiYouRen/rss-impact-server/commit/882f43e00bd703035e9934b1f841a0123fe20b0b))
+* **security:** 收敛 Webhook 与通知日志的响应内容 ([336642c](https://github.com/CaoMeiYouRen/rss-impact-server/commit/336642c7d8055b7cd5e8f7b9862f79ea0b3fd2ef))
+* **security:** 新增出站 URL 的 SSRF 防护模块 ([dc41f35](https://github.com/CaoMeiYouRen/rss-impact-server/commit/dc41f35bf5f5531f8e5f2f1810a081ff634a568a))
+* **security:** 用 IsSafeUrl 替换仅校验格式的 IsCustomURL ([de5861f](https://github.com/CaoMeiYouRen/rss-impact-server/commit/de5861fac19d047c40c9f0487b33fa2775ad61dc))
+* **security:** 统一 ajax 出站请求的 SSRF 校验 ([1876c2f](https://github.com/CaoMeiYouRen/rss-impact-server/commit/1876c2fae2c8cf8d7a52968eea4fcf0df0bcf4ab))
+* **security:** 补齐通知渠道与 BitTorrent 客户端的出站校验 ([3ab9ef3](https://github.com/CaoMeiYouRen/rss-impact-server/commit/3ab9ef343688730b6e77c5370a8d6b676337694b))
+* **security:** 重定向上限与 axios 默认值保持一致 ([b3218dd](https://github.com/CaoMeiYouRen/rss-impact-server/commit/b3218ddda681b7ed2376a2d3430f66364f6ca294))
+
+## [1.19.5](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.4...v1.19.5) (2026-11-23)
+
+
+### 🐛 Bug 修复
+
+* **auth:** 加固 OIDC 回调与账号绑定 ([9d05664](https://github.com/CaoMeiYouRen/rss-impact-server/commit/9d056641877308a1cb766aa637204096bd5b2757))
+* **db:** 严格处理查询条件中的 undefined/null ([4f1ddd0](https://github.com/CaoMeiYouRen/rss-impact-server/commit/4f1ddd042f0be4c3bf7dadd166dc5dfa2c2c58a3))
+
+## [1.19.4](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.3...v1.19.4) (2026-11-21)
+
+
+### 🐛 Bug 修复
+
+* **ci:** 修复 Release 空构建产物并增加发布前门禁 ([82d5e50](https://github.com/CaoMeiYouRen/rss-impact-server/commit/82d5e509293562b7943541ebce3e47e7b2cef1bd))
+
+## [1.19.3](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.2...v1.19.3) (2026-11-21)
+
+
+### 🐛 Bug 修复
+
+* **ci:** 修复 Docker 缩小阶段依赖解析 ([#1187](https://github.com/CaoMeiYouRen/rss-impact-server/issues/1187)) ([fab3ebe](https://github.com/CaoMeiYouRen/rss-impact-server/commit/fab3ebe569c733fbbdd06417712dba6c4389f4f3))
+* **docker:** 升级 Node.js 运行时安全基线到 26.13.1 ([652efe3](https://github.com/CaoMeiYouRen/rss-impact-server/commit/652efe337e22e54aa737126147f0a2101f14c568))
+* 修复自定义查询因 SPA 回退丢失 query 而返回 403 的问题 ([dce5ffc](https://github.com/CaoMeiYouRen/rss-impact-server/commit/dce5ffc55895e4813012dc27a7cff26963d17361))
+
 ## [1.19.2](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.1...v1.19.2) (2026-11-14)
 
 

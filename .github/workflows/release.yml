@@ -80,7 +80,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          # @semantic-release/git 需要 push CHANGELOG/package.json 的凭据
+          persist-credentials: true
           # fetch-depth: 10
           # fetch-tags: true
       - name: Setup pnpm
