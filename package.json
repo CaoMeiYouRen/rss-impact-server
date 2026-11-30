@@ -78,7 +78,7 @@
     "dotenv": "^18.0.10",
     "entities": "^9.0.0",
     "express-openid-connect": "^3.4.0",
-    "express-rate-limit": "^8.7.4",
+    "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "feedsmith": "^3.0.1",
     "file-type": "^21.3.1",
