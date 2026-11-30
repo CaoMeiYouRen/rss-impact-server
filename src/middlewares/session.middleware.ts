@@ -65,3 +65,47 @@ if (__PROD__) {
 }
 
 export const sessionMiddleware = session(sessionOptions)
+
+/**
+ * 按用户吊销全部会话。SQLite store 直接按 uid 删除；其他 store 回退到 all + destroy。
+ */
+export async function destroySessionsByUserId(uid: number): Promise<void> {
+    if (store instanceof BetterSqlite3Store) {
+        await new Promise<void>((resolve, reject) => {
+            store.deleteByUserId(uid, (err) => err ? reject(err) : resolve())
+        })
+        return
+    }
+    if (!store.all) {
+        winstonLogger.warn?.('当前 session store 不支持 all，无法按用户吊销会话')
+        return
+    }
+    const all = store.all.bind(store)
+    await new Promise<void>((resolve) => {
+        all((err, sessions) => {
+            if (err) {
+                winstonLogger.error?.(`按用户吊销会话失败: ${err?.message ?? err}`)
+                resolve()
+                return
+            }
+            if (!sessions) {
+                resolve()
+                return
+            }
+            const sids = Object.entries(sessions)
+                .filter(([, sessionData]) => (sessionData as any)?.uid === uid)
+                .map(([sid]) => sid)
+            if (!sids.length) {
+                resolve()
+                return
+            }
+            let pending = sids.length
+            sids.forEach((sid) => store.destroy(sid, () => {
+                pending -= 1
+                if (!pending) {
+                    resolve()
+                }
+            }))
+        })
+    })
+}

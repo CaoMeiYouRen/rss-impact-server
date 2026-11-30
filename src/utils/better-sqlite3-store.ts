@@ -106,6 +106,27 @@ export class BetterSqlite3Store extends Store {
         }
     }
 
+    deleteByUserId = (uid: number, callback?: (err?: any) => void) => {
+        try {
+            const rows = this.db.prepare(`SELECT sid, sess FROM ${this.tableName}`).all() as { sid: string, sess: string }[]
+            const sids = rows.filter((row) => {
+                try {
+                    const session = typeof row.sess === 'string' ? JSON.parse(row.sess) : row.sess
+                    return session?.uid === uid
+                } catch {
+                    return false
+                }
+            }).map((row) => row.sid)
+            if (sids.length) {
+                const placeholders = sids.map(() => '?').join(',')
+                this.db.prepare(`DELETE FROM ${this.tableName} WHERE sid IN (${placeholders})`).run(...sids)
+            }
+            callback?.(null)
+        } catch (err) {
+            callback?.(err)
+        }
+    }
+
     touch = (sid: string, session: any, callback?: (err?: any) => void) => {
         try {
             const maxAge = session.cookie.maxAge || 86400000

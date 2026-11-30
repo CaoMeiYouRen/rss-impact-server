@@ -438,4 +438,51 @@ describe('AppController (e2e)', () => {
             }
         }, 10000)
     })
+
+    describe('POST /api/user/resetPassword - revoke sessions', () => {
+        const suffix = Date.now()
+        let user: User
+        let cookie1: string
+        let cookie2: string
+
+        beforeAll(async () => {
+            user = await userRepository.save(userRepository.create({
+                username: `e2e-pwd-${suffix}`,
+                email: `e2e-pwd-${suffix}@example.com`,
+                password: 'old-password',
+                roles: ['user'],
+            }))
+            const login1 = await request(app.getHttpServer())
+                .post('/api/auth/login')
+                .send({ username: user.username, password: 'old-password' })
+                .expect(201)
+            cookie1 = login1.headers['set-cookie'][0].split(';')[0]
+            const login2 = await request(app.getHttpServer())
+                .post('/api/auth/login')
+                .send({ username: user.username, password: 'old-password' })
+                .expect(201)
+            cookie2 = login2.headers['set-cookie'][0].split(';')[0]
+        }, 30000)
+
+        afterAll(async () => {
+            if (user?.id) {
+                await userRepository.delete(user.id)
+            }
+        })
+
+        it('改密后轮换 accessToken 并吊销其他会话', async () => {
+            const before = await findUserWithToken(user.id)
+            await request(app.getHttpServer())
+                .post('/api/user/resetPassword')
+                .set('Cookie', cookie1)
+                .send({ oldPassword: 'old-password', newPassword: 'new-password' })
+                .expect(201)
+            const after = await findUserWithToken(user.id)
+            expect(after.accessToken).not.toBe(before.accessToken)
+            await request(app.getHttpServer())
+                .get('/api/user/me')
+                .set('Cookie', cookie2)
+                .expect(401)
+        }, 30000)
+    })
 })

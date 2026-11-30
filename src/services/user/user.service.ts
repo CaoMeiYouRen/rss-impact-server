@@ -130,15 +130,20 @@ export class UserService implements OnApplicationBootstrap {
 
     async update(user: UpdateUser) {
         const id = user.id
+        const updates: UpdateUser & { accessToken?: string } = user
         if (user.password) {
             // repository.update 不会触发 @BeforeUpdate，需要显式哈希
-            user.password = await hash(user.password, 10)
+            updates.password = await hash(user.password, 10)
+            updates.accessToken = getAccessToken('rss-impact')
+            // 先吊销会话，失败则不落库，避免“密码已改但旧会话仍有效”
+            const { destroySessionsByUserId } = await import('@/middlewares/session.middleware')
+            await destroySessionsByUserId(id)
         } else {
-            delete user.password
+            delete updates.password
         }
         await this.userRepository.update({
             id,
-        }, user)
+        }, updates)
         //   await  this.userRepository.save(this.userRepository.create(user))
         return this.findOneWithAccessToken({
             id,

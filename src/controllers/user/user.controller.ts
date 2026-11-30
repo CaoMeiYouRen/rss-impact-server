@@ -14,7 +14,7 @@ import { UseAdmin } from '@/decorators/use-admin.decorator'
 import { AclCrud, initAvueCrudColumn } from '@/decorators/acl-crud.decorator'
 import { __DEV__, PAGE_LIMIT_MAX } from '@/app.config'
 import { AvueCrudConfig, DicData, AvueCrudOption } from '@/models/avue.dto'
-import { transformQueryOperator } from '@/utils/helper'
+import { getAccessToken, transformQueryOperator } from '@/utils/helper'
 import { Role } from '@/constant/role'
 import { HttpError } from '@/models/http-error'
 import { ResponseDto } from '@/models/response.dto'
@@ -194,6 +194,11 @@ export class UserController {
             throw new HttpError(400, '旧密码错误')
         }
         user.password = body.newPassword
+        // 改密后轮换 token，并吊销该用户全部会话
+        user.accessToken = getAccessToken('rss-impact')
+        const { destroySessionsByUserId } = await import('@/middlewares/session.middleware')
+        // 先吊销会话，失败则不保存新密码，避免“密码已改但旧会话仍有效”
+        await destroySessionsByUserId(currentUser.id)
         await this.repository.save(user)
         session?.destroy((error) => {
             if (error) {
