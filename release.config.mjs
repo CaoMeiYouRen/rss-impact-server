@@ -3,7 +3,7 @@ import cmyr from 'semantic-release-cmyr-config'
 const config = cmyr.default ?? cmyr
 const preset = './release-preset.mjs'
 
-// conventional-changelog-writer 9 与 cmyr preset 的字符串模板不兼容，改用本地适配 preset
+// 通过本地 preset 路径加载最新 conventional-changelog-cmyr-config，避免解析到旧版
 config.plugins = config.plugins.map((plugin) => {
     const [name, options] = Array.isArray(plugin) ? plugin : [plugin, undefined]
     if (name === '@semantic-release/commit-analyzer' || name === '@semantic-release/release-notes-generator') {

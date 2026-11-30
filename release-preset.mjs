@@ -1,35 +1,18 @@
-import Handlebars from 'handlebars'
 import createCmyrPreset from 'conventional-changelog-cmyr-config'
 
-const compile = (source) => (context) => Handlebars.compile(source, { noEscape: true })({ ...context, commit: 'commit' })
-
 /**
- * conventional-changelog-writer 9 要求 partial 为函数，
- * 而 conventional-changelog-cmyr-config 仍提供 Handlebars 字符串，这里做一层适配。
+ * conventional-changelog-cmyr-config 3.1.x 已适配 writer 9。
+ * 通过本地 preset 路径加载，避免 release-notes-generator 从自身路径
+ * 解析到旧版 3.0.0；同时修正 keyCommit 覆盖 context.commit 的问题。
  */
 export default async function createPreset() {
     const preset = await createCmyrPreset()
-    const writer = preset.writer
-    const header = writer.headerPartial
-    const commit = writer.commitPartial
-    const footer = writer.footerPartial
-    const main = writer.mainTemplate
-
-    Handlebars.registerPartial('header', header)
-    Handlebars.registerPartial('commit', commit)
-    Handlebars.registerPartial('footer', footer)
-
-    const mainTemplate = compile(main)
+    const template = preset.writer.template
     return {
         ...preset,
         writer: {
-            ...writer,
-            // writer 9 使用 template（而不是 mainTemplate），两者都设置以兼容不同版本
-            template: mainTemplate,
-            mainTemplate,
-            headerPartial: compile(header),
-            commitPartial: (context, commitData) => Handlebars.compile(commit, { noEscape: true })({ ...context, ...commitData, commit: 'commit' }),
-            footerPartial: compile(footer),
+            ...preset.writer,
+            template: (context) => template({ ...context, commit: 'commit' }),
         },
     }
 }

@@ -435,8 +435,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.1
       conventional-changelog-cmyr-config:
-        specifier: ^3.0.0
-        version: 3.0.0(supports-color@8.1.1)
+        specifier: ^3.1.2
+        version: 3.1.2(supports-color@8.1.1)
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
@@ -452,9 +452,6 @@ importers:
       eslint-config-cmyr:
         specifier: ^2.3.1
         version: 2.3.1(@typescript-eslint/parser@8.61.1(eslint@9.39.4(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(eslint-plugin-react@7.37.5(eslint@9.39.4(jiti@2.6.1)(supports-color@8.1.1)))(eslint@9.39.4(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
-      handlebars:
-        specifier: ^4.7.10
-        version: 4.7.10
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -3987,8 +3984,8 @@ packages:
     resolution: {integrity: sha512-HdxRxuS8bBXVIuo4V82gvSwAXT0vYQUizrjs/izmPg5JdDstr8v8I5hduGL3iQbG+o310dUDxC4+LetuS5hu9w==}
     engines: {node: '>=22'}
 
-  conventional-changelog-cmyr-config@3.0.0:
-    resolution: {integrity: sha512-QhD/0545XRgspCcopi2d5L8ffFdiqsaqqcQfGRprv18CVH0NUQUtfORpbNqEOWwl1VxYj1pZUcVyxHTSfam1Xg==}
+  conventional-changelog-cmyr-config@3.1.2:
+    resolution: {integrity: sha512-9roTUAub9cFrBEK5KsKXlGabEIAC2BrhxRx0lq1r/f/CElob1KHI+MoZ41xKsuxLQbZqTWaPb7BiVX9C/PAVvQ==}
     engines: {node: '>=18'}
 
   conventional-changelog-conventionalcommits@10.4.0:
@@ -12629,10 +12626,11 @@ snapshots:
     dependencies:
       '@conventional-changelog/template': 1.4.0
 
-  conventional-changelog-cmyr-config@3.0.0(supports-color@8.1.1):
+  conventional-changelog-cmyr-config@3.1.2(supports-color@8.1.1):
     dependencies:
       compare-func: 2.0.0
       debug: 4.4.3(supports-color@8.1.1)
+      handlebars: 4.7.10
     transitivePeerDependencies:
       - supports-color
 
@@ -16939,7 +16937,7 @@ snapshots:
     dependencies:
       '@semantic-release/changelog': 7.0.0(semantic-release@26.0.1(supports-color@8.1.1))
       '@semantic-release/git': 11.0.1(semantic-release@26.0.1(supports-color@8.1.1))(supports-color@8.1.1)
-      conventional-changelog-cmyr-config: 3.0.0(supports-color@8.1.1)
+      conventional-changelog-cmyr-config: 3.1.2(supports-color@8.1.1)
       semantic-release: 26.0.1(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
