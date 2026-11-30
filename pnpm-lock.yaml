@@ -194,8 +194,8 @@ importers:
         specifier: ^1.19.0
         version: 1.19.0(supports-color@8.1.1)
       feedsmith:
-        specifier: ^3.0.1
-        version: 3.0.1
+        specifier: ^3.1.0
+        version: 3.1.0
       file-type:
         specifier: ^21.3.1
         version: 21.3.4(supports-color@8.1.1)
@@ -4875,8 +4875,8 @@ packages:
   fecha@4.2.3:
     resolution: {integrity: sha512-OP2IUU6HeYKJi3i0z4A19kHMQoLVs4Hc+DPqqxI2h/DPZHTm/vjsfC6P0b4jCMy14XizLBqvndQ+UilD7707Jw==}
 
-  feedsmith@3.0.1:
-    resolution: {integrity: sha512-P4puSPGXvIcA5wYvJJCap+nbO2tVemZ39fpkx68ZtkbAGtzw4eNJ0BDm8tLb25UWD8yL8j47eDG2uwfzprTiZA==}
+  feedsmith@3.1.0:
+    resolution: {integrity: sha512-mE1VYFzNF1GOk89uUAqYBw7khYTO1rPsAusIM4uux4Ksz3RH3IuiDKg1jG/C+GQVsW7uqbXK761KQb1q381Iiw==}
     engines: {node: '>=14'}
 
   figures@2.0.0:
@@ -13715,7 +13715,7 @@ snapshots:
 
   fecha@4.2.3: {}
 
-  feedsmith@3.0.1:
+  feedsmith@3.1.0:
     dependencies:
       entities: 7.0.1
       fast-xml-parser: 5.12.0
