@@ -108,7 +108,7 @@
     "passport-local": "^1.0.0",
     "passport-strategy": "^1.0.0",
     "pg": "^8.23.1",
-    "push-all-in-one": "4.7.0",
+    "push-all-in-one": "4.7.2",
     "rate-limit-redis": "^6.0.2",
     "reflect-metadata": "^0.2.1",
     "rimraf": "^6.1.4",
