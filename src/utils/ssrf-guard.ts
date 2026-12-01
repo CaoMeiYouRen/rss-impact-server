@@ -312,6 +312,30 @@ export async function assertSafeUrl(rawUrl: string, options: AssertSafeUrlOption
     return url
 }
 
+/**
+ * 校验非 URL 形式的外部主机（如 SMTP 服务器的 `EMAIL_HOST`）。
+ *
+ * 第三方库自行建立连接时无法接管 lookup，只能在发起前做 DNS 预检，
+ * 因此这里默认解析主机名并校验全部解析结果。
+ */
+export async function assertSafeHostname(hostname: string, options: SsrfGuardOptions = {}): Promise<void> {
+    const raw = String(hostname ?? '').trim()
+    if (!raw || /\s/.test(raw) || raw.includes('/') || raw.includes('://')) {
+        throw new SsrfBlockedError(`无效的主机名：${raw}`)
+    }
+    if (!isSsrfGuardEnabled()) {
+        return
+    }
+    const host = normalizeHostname(raw)
+    if (isIP(host)) {
+        if (isBlockedAddress(host, options)) {
+            throw new SsrfBlockedError(`禁止访问内网地址：${host}`, host)
+        }
+        return
+    }
+    await resolveAndAssertSafe(host, options)
+}
+
 const PROXY_PROTOCOLS = ['http:', 'https:', 'socks:', 'socks5:']
 
 function parseProxyUrl(rawUrl: string): URL {

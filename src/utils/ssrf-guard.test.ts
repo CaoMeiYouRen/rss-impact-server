@@ -1,5 +1,5 @@
 import dns from 'dns'
-import { assertSafeProxyUrl, assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, isBlockedAddress, isSafeHttpUrl, isSafeProxyUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
+import { assertSafeHostname, assertSafeProxyUrl, assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, isBlockedAddress, isSafeHttpUrl, isSafeProxyUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
 
 const strictOptions = {
     allowPrivateNetwork: false,
@@ -143,6 +143,50 @@ describe('assertSafeUrl', () => {
 
     it('should allow a hostname resolving to a private address when private network is enabled', async () => {
         await expect(assertSafeUrl('http://localhost:3000/', { ...allowPrivateOptions, resolve: true })).resolves.toBeInstanceOf(URL)
+    })
+})
+
+describe('assertSafeHostname', () => {
+    it('should allow public host literals', async () => {
+        await expect(assertSafeHostname('8.8.8.8', strictOptions)).resolves.toBeUndefined()
+    })
+
+    it('should reject internal host literals', async () => {
+        await expect(assertSafeHostname('127.0.0.1', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(assertSafeHostname('169.254.169.254', allowPrivateOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
+
+    it('should allow internal host literals when private network is enabled', async () => {
+        await expect(assertSafeHostname('127.0.0.1', allowPrivateOptions)).resolves.toBeUndefined()
+    })
+
+    it.each([
+        '',
+        'http://example.com',
+        'example.com/path',
+        'exa mple.com',
+    ])('should reject invalid hostname %p', async (hostname) => {
+        await expect(assertSafeHostname(hostname, allowPrivateOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
+
+    it('should resolve hostnames before checking', async () => {
+        await expect(assertSafeHostname('localhost', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(assertSafeHostname('localhost', allowPrivateOptions)).resolves.toBeUndefined()
+    })
+
+    it('should reject a hostname resolving to a private address', async () => {
+        jest.spyOn(dns.promises, 'lookup').mockResolvedValue([{ address: '10.0.0.5', family: 4 }] as any)
+        await expect(assertSafeHostname('smtp.example.com', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        jest.restoreAllMocks()
+    })
+
+    it('should reject a hostname resolving to a mix of public and private addresses', async () => {
+        jest.spyOn(dns.promises, 'lookup').mockResolvedValue([
+            { address: '93.184.216.34', family: 4 },
+            { address: '127.0.0.1', family: 4 },
+        ] as any)
+        await expect(assertSafeHostname('smtp.example.com', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        jest.restoreAllMocks()
     })
 })
 

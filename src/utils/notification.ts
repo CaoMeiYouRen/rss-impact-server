@@ -1,7 +1,7 @@
 import { runPushAllInOne as $runPushAllInOne } from 'push-all-in-one'
 import { mdToCqcode } from './helper'
 import { ajax } from './ajax'
-import { assertSafeUrlsInValue } from './ssrf-guard'
+import { assertSafeHostname, assertSafeUrlsInValue } from './ssrf-guard'
 import { NotificationConfig } from '@/models/notification-config'
 import { logger } from '@/middlewares/logger.middleware'
 
@@ -17,7 +17,14 @@ import { logger } from '@/middlewares/logger.middleware'
  */
 export async function runPushAllInOne(title: string, desp: string, pushConfig: NotificationConfig, proxyUrl?: string) {
     const { isMarkdown, type, config, option, isRemotePush } = pushConfig
-    logger.debug('runPushAllInOne: %O', { title, desp, isMarkdown, type, config, option })
+    // 不记录正文、令牌与代理凭据，只保留排查所需的元信息
+    logger.debug('runPushAllInOne: %O', {
+        type,
+        isMarkdown,
+        isRemotePush,
+        configKeys: Object.keys(config ?? {}),
+        optionKeys: Object.keys(option ?? {}),
+    })
     // if (isMarkdown) {
     //     title = `${title.replace(/(\n[\s|\t]*\r*\n)/g, '\n')}\n`
     // }
@@ -60,6 +67,10 @@ export async function runPushAllInOne(title: string, desp: string, pushConfig: N
         return runPushAllInCloud(title, desp, pushConfig, proxyUrl)
     }
     // push-all-in-one 会自行发起请求，这里先校验配置中的 URL（代理地址除外）
+    if (type === 'CustomEmail') {
+        // EMAIL_HOST 是裸主机名，不会进入 URL 校验，需要单独解析校验
+        await assertSafeHostname((config as any)?.EMAIL_HOST)
+    }
     await assertSafeUrlsInValue(config, { resolve: true, skipKeys: ['proxy'] })
     await assertSafeUrlsInValue(option, { resolve: true, skipKeys: ['proxy'] })
     return $runPushAllInOne(title, desp, {

@@ -23,6 +23,29 @@ describe('runPushAllInOne SSRF guard', () => {
         expect(pushAllInOne).not.toHaveBeenCalled()
     })
 
+    it('should block internal smtp host for CustomEmail', async () => {
+        await expect(runPushAllInOne('title', 'desp', {
+            type: 'CustomEmail',
+            config: { EMAIL_HOST: '127.0.0.1', EMAIL_PORT: 465 },
+            option: {},
+            isRemotePush: false,
+            isMarkdown: false,
+        } as any)).rejects.toMatchObject({ name: 'SsrfBlockedError' })
+        expect(pushAllInOne).not.toHaveBeenCalled()
+    })
+
+    it('should allow public smtp host for CustomEmail', async () => {
+        pushAllInOne.mockResolvedValue({ status: 200, data: 'ok' })
+        await runPushAllInOne('title', 'desp', {
+            type: 'CustomEmail',
+            config: { EMAIL_HOST: '8.8.8.8', EMAIL_PORT: 465 },
+            option: {},
+            isRemotePush: false,
+            isMarkdown: false,
+        } as any)
+        expect(pushAllInOne).toHaveBeenCalled()
+    })
+
     it('should skip proxy config and call the push library', async () => {
         pushAllInOne.mockResolvedValue({ status: 200, data: 'ok' })
         await runPushAllInOne('title', 'desp', {

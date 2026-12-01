@@ -244,6 +244,7 @@ SSRF_BLOCKED_CIDRS=''
 -   默认拒绝回环、私网、CGNAT、ULA、链路本地地址以及云厂商元数据地址（`169.254.169.254`、`fd00:ec2::254` 等）。
 -   域名会在**建立连接时**解析并校验，且校验结果与真正连接的地址一致，可防止 DNS rebinding 和 302 跳转绕过。
 -   代理配置（`ProxyConfig.url`）同样会校验：默认拒绝回环、私网与云元数据代理；本地 Clash 等代理需用 `SSRF_ALLOWED_CIDRS='127.0.0.1/32'` 或 `SSRF_ALLOW_PRIVATE_NETWORK=true` 放行。
+-   邮件推送的 SMTP 主机（`config.EMAIL_HOST`）不是 URL，会单独做 DNS 解析与地址校验；自建 SMTP 需同样用 `SSRF_ALLOWED_CIDRS` 或 `SSRF_ALLOW_PRIVATE_NETWORK=true` 放行。
 
 如果需要调用局域网内的服务（例如 Home Assistant、自建 Bark、NAS），推荐使用 CIDR 白名单精确放行：
 
@@ -253,7 +254,7 @@ SSRF_ALLOWED_CIDRS='192.168.1.0/24'
 
 也可以开启 `SSRF_ALLOW_PRIVATE_NETWORK=true` 放行全部私网地址，但云元数据地址仍会被拒绝。`SSRF_GUARD_ENABLED=false` 会完全关闭防护，仅建议在确认风险后临时使用。
 
-> 升级提示：旧版本允许访问任意地址。升级后，指向私网地址的 Webhook、通知、订阅以及本地代理会失败，请按需配置上述变量。
+> 升级提示：旧版本允许访问任意地址。升级后，指向私网地址的 Webhook、通知、订阅、自建 SMTP 主机以及本地代理会失败，请按需配置上述变量。
 
 ### 残余风险
 
