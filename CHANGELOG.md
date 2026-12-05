@@ -1,5 +1,14 @@
 # rss-impact-server
 
+## [1.19.11](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.10...v1.19.11) (2026-12-05)
+
+
+### 🐛 Bug 修复
+
+* **deps:** 修复 cross-spawn、minimatch、ws、terser、glob 安全告警 ([070e187](https://github.com/CaoMeiYouRen/rss-impact-server/commit/070e187))
+* **deps:** 升级 push-all-in-one 至 4.7.2 以修复安全漏洞 ([066c263](https://github.com/CaoMeiYouRen/rss-impact-server/commit/066c263))
+* **security:** 脱敏推送调试日志并校验 SMTP 主机 ([a87624c](https://github.com/CaoMeiYouRen/rss-impact-server/commit/a87624c))
+
 ## [1.19.10](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.9...v1.19.10) (2026-11-30)
 
 
