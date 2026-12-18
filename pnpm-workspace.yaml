@@ -116,4 +116,5 @@ packageExtensions:
       ajv: ^8.0.0
 
 minimumReleaseAgeExclude:
+  - eslint-config-cmyr@3.0.0-beta.4
   - push-all-in-one@4.7.2

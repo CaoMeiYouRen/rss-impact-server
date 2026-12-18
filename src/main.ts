@@ -1,4 +1,4 @@
-// eslint-disable-next-line import/order
+// eslint-disable-next-line import-x/order
 import { CI, ENABLE_AUTH0, ENABLE_ORIGIN_LIST, PORT, RESOURCE_DOWNLOAD_PATH, SESSION_SECRET, SSRF_ALLOW_PRIVATE_NETWORK, SSRF_GUARD_ENABLED, __BENCHMARKS_TEST__, __DEV__ } from './app.config'
 import path from 'path'
 import moduleAlias = require('module-alias')
