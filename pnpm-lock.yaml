@@ -138,10 +138,10 @@ importers:
         version: 12.0.3(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.31(better-sqlite3@13.2.0)(ioredis@5.11.1(supports-color@8.1.1))(mysql2@3.24.6(@types/node@26.6.11))(pg@8.23.1)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@26.6.11)(typescript@6.0.3)))
       '@sentry/nestjs':
         specifier: ^11.20.0
-        version: 11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+        version: 11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/profiling-node':
         specifier: 11.16.0
-        version: 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+        version: 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
@@ -839,8 +839,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
     peerDependencies:
+      jquery: ^3.5.0
       moment-timezone: 0.5.37
     peerDependenciesMeta:
+      jquery:
+        optional: true
       moment-timezone:
         optional: true
 
@@ -6367,6 +6370,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -8635,8 +8639,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -11153,7 +11157,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sentry/bundler-plugins@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/bundler-plugins@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/core': 11.16.0
       dotenv: 17.4.2
@@ -11165,7 +11169,7 @@ snapshots:
       rollup: 4.59.0
       webpack: 5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
-  '@sentry/bundler-plugins@11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/bundler-plugins@11.20.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/core': 11.20.0
       dotenv: 17.4.2
@@ -11189,13 +11193,13 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.36.0
 
-  '@sentry/nestjs@11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/nestjs@11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@nestjs/common': 11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 11.1.27(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@11.2.9)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
-      '@sentry/node': 11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/node': 11.20.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/server-utils': 11.20.0
     transitivePeerDependencies:
       - rollup
@@ -11206,10 +11210,10 @@ snapshots:
       detect-libc: 2.1.2
       node-abi: 3.92.0
 
-  '@sentry/node@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/node@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/bundler-plugins': 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/conventions': 0.34.0
       '@sentry/core': 11.16.0
       '@sentry/opentelemetry': 11.16.0(@opentelemetry/api@1.9.1)
@@ -11219,10 +11223,10 @@ snapshots:
       - rollup
       - webpack
 
-  '@sentry/node@11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/node@11.20.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/bundler-plugins': 11.20.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
       '@sentry/opentelemetry': 11.20.0(@opentelemetry/api@1.9.1)
@@ -11244,11 +11248,11 @@ snapshots:
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
 
-  '@sentry/profiling-node@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/profiling-node@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/conventions': 0.34.0
       '@sentry/core': 11.16.0
-      '@sentry/node': 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/node': 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/node-cpu-profiler': 2.4.4
     transitivePeerDependencies:
       - rollup
@@ -11970,9 +11974,9 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vitejs/plugin-vue@5.2.4(vite@6.4.5(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.44(typescript@6.0.3))':
+  '@vitejs/plugin-vue@5.2.4(vite@6.4.6(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.44(typescript@6.0.3))':
     dependencies:
-      vite: 6.4.5(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       vue: 3.5.44(typescript@6.0.3)
 
   '@vue/compiler-core@3.5.44':
@@ -18202,7 +18206,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite@6.4.5(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
+  vite@6.4.6(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
@@ -18227,7 +18231,7 @@ snapshots:
       '@shikijs/transformers': 2.5.0
       '@shikijs/types': 2.5.0
       '@types/markdown-it': 14.1.2
-      '@vitejs/plugin-vue': 5.2.4(vite@6.4.5(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.44(typescript@6.0.3))
+      '@vitejs/plugin-vue': 5.2.4(vite@6.4.6(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.44(typescript@6.0.3))
       '@vue/devtools-api': 7.7.9
       '@vue/shared': 3.5.38
       '@vueuse/core': 12.8.2(typescript@6.0.3)
@@ -18236,7 +18240,7 @@ snapshots:
       mark.js: 8.11.1
       minisearch: 7.2.0
       shiki: 2.5.0
-      vite: 6.4.5(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.6.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       vue: 3.5.44(typescript@6.0.3)
     optionalDependencies:
       postcss: 8.5.26
