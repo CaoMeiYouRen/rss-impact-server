@@ -3,6 +3,7 @@ packages:
 strictPeerDependencies: false
 overrides:
   "@lint-md/cli": 2.0.0
+  "@lint-md/cli>@lint-md/core": 2.0.0
   # express 4 仍使用旧版 path-to-regexp，限定覆盖到该依赖，避免影响 express 5
   "express>path-to-regexp": ^3.3.0
   "@commitlint/cli>yargs": 18.0.0
@@ -17,6 +18,8 @@ overrides:
   html-minifier: npm:html-minifier-terser@^7.2.0
   request: npm:postman-request@^2.88.1-postman.31
   nth-check: ^2.1.1
+  # css-what 8 为 ESM-only，依赖 Node 22.12+ 原生 require(ESM)
+  css-what: 8.1.0
   cookie: ^0.7.0
   katex: ^0.18.2
   esbuild: ^0.28.1
@@ -60,9 +63,13 @@ overrides:
   picomatch@2: 2.3.2
   picomatch@4: 4.0.4
   preact: 10.27.3
+  glob@8: ^14.0.6
   glob@10: ^14.0.6
   glob@13: ^14.0.6
   glob@14: ^14.0.7
+  semver@5: 5.7.3
+  semver@6: 6.3.2
+  semver@7: ^7.8.6
   qs: ^6.16.1
   rollup: 4.59.0
   serialize-javascript: 7.0.5
@@ -118,3 +125,7 @@ packageExtensions:
 minimumReleaseAgeExclude:
   - eslint-config-cmyr@3.0.0-beta.4
   - push-all-in-one@4.7.2
+
+patchedDependencies:
+  # glob 8 升级到 14 后改为 Promise API，适配 @lint-md/cli@2.0.0 旧调用
+  '@lint-md/cli@2.0.0': patches/@lint-md__cli@2.0.0.patch

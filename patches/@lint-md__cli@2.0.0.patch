@@ -1,0 +1,26 @@
+diff --git a/lib/utils/load-md-files.js b/lib/utils/load-md-files.js
+index 63b3249875db4187a62587d9e819d3b0f2ac1155..594c0b2517ca75c3617e1b54089f8214860264d0 100644
+--- a/lib/utils/load-md-files.js
++++ b/lib/utils/load-md-files.js
+@@ -4,19 +4,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
+ };
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.loadMdFiles = void 0;
+-const glob_1 = __importDefault(require("glob"));
++const glob_1 = require("glob");
+ const lodash_1 = require("lodash");
+ const promisifyGlob = (pattern, options) => {
+-    return new Promise((resolve, reject) => {
+-        (0, glob_1.default)(pattern, options, (err, files) => {
+-            if (err) {
+-                reject(err);
+-            }
+-            else {
+-                resolve(files);
+-            }
+-        });
+-    });
++    return (0, glob_1.glob)(pattern, options);
+ };
+ const loadMdFiles = async (globList, excludeFiles) => {
+     const filePaths = await Promise.all((0, lodash_1.uniq)(globList).map((fileList) => {

@@ -163,6 +163,7 @@ Jest 的模块加载器不支持 `require(ESM)`，因此新增了测试侧的转
 | https-proxy-agent | 7.x | 9.x |
 | @nestjs/typeorm | 11.x | 12.x |
 | push-all-in-one | 4.5.2 | 4.7.0 |
+| css-what | 6.2.2 | 8.1.0 |
 
 ### 其他注意事项
 

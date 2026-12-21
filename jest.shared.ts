@@ -4,6 +4,7 @@
  */
 const ESM_ONLY_PACKAGES = [
     'agent-base',
+    'css-what',
     'entities',
     'jose',
     'jwks-rsa',
