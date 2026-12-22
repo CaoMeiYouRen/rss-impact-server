@@ -6,6 +6,7 @@ const ESM_ONLY_PACKAGES = [
     'agent-base',
     'css-what',
     'entities',
+    'parse5',
     'jose',
     'jwks-rsa',
     'https-proxy-agent',

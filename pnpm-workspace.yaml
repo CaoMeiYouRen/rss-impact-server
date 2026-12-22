@@ -20,6 +20,8 @@ overrides:
   nth-check: ^2.1.1
   # css-what 8 为 ESM-only，依赖 Node 22.12+ 原生 require(ESM)
   css-what: 8.1.0
+  # parse5 8 为 ESM-only，强制 7.x 依赖链使用修复版本
+  parse5@7: 8.1.1
   cookie: ^0.7.0
   katex: ^0.18.2
   esbuild: ^0.28.1
