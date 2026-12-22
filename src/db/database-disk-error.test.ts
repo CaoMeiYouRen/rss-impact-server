@@ -1,5 +1,6 @@
 import path from 'path'
 import os from 'os'
+import { Worker } from 'worker_threads'
 import fs from 'fs-extra'
 import Database from 'better-sqlite3'
 import { DataSource, Repository, Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm'
@@ -290,36 +291,89 @@ describe('SQLite 磁盘 I/O 错误写入测试', () => {
 
         it('busy_timeout 充足时并发写入应自动等待后成功', async () => {
             const db2 = new Database(TEST_DB_PATH)
-            db2.pragma('busy_timeout = 10000') // 10s
+            db2.pragma('busy_timeout = 5000') // 5s，足够等待持锁方提交
 
             const colInfo = db2.prepare('PRAGMA table_info(light_entity)').all() as any[]
             const colNames = colInfo.map((c: any) => c.name)
             const nonIdCols = colNames.filter((n) => n !== 'id')
-
-            let secondWriteSucceeded = false
-
-            await dataSource.transaction(async (manager) => {
-                await manager.save(LightEntity, { value: 'txn-write' })
-
-                try {
-                    db2.prepare(
-                        `INSERT INTO light_entity (${nonIdCols.join(', ')}) VALUES (${nonIdCols.map(() => '?').join(', ')})`,
-                    ).run(
-                        new Date().toISOString(),
-                        new Date().toISOString(),
-                        'waited-write',
-                    )
-                    secondWriteSucceeded = true
-                } catch {
-                    // 在极端情况下仍可能失败
+            const insertSql = `INSERT INTO light_entity (${nonIdCols.join(', ')}) VALUES (${nonIdCols.map(() => '?').join(', ')})`
+            const now = new Date().toISOString()
+            const args = nonIdCols.map((name) => {
+                if (name === 'value') {
+                    return 'waited-write'
                 }
+                if (name === 'createdAt' || name === 'updatedAt') {
+                    return now
+                }
+                return null
             })
 
-            db2.close()
+            const waitForWorkerMessage = (worker: Worker, expected: string) => new Promise<void>((resolve, reject) => {
+                const cleanup = () => {
+                    worker.off('message', onMessage)
+                    worker.off('error', onError)
+                }
+                const onMessage = (message: string) => {
+                    cleanup()
+                    if (message === expected) {
+                        resolve()
+                    } else {
+                        reject(new Error(`worker 消息异常（期望 ${expected}）: ${message}`))
+                    }
+                }
+                const onError = (error: Error) => {
+                    cleanup()
+                    reject(error)
+                }
+                worker.on('message', onMessage)
+                worker.once('error', onError)
+            })
 
-            // 至少 TypeORM 的写入应已提交
-            const count = await repo.count()
-            expect(count).toBeGreaterThanOrEqual(1)
+            // better-sqlite3 是同步 API，同线程无法在持锁事务中再等待另一连接提交；
+            // 用 worker 持锁 500ms 后提交，主连接开启 busy_timeout 应自动等待并写入成功
+            const worker = new Worker(`
+                const { parentPort, workerData } = require('worker_threads')
+                const Database = require(workerData.modulePath)
+                const db = new Database(workerData.dbPath)
+                db.pragma('journal_mode = DELETE')
+                db.exec('BEGIN IMMEDIATE')
+                db.prepare(workerData.sql).run(...workerData.args)
+                parentPort.postMessage('locked')
+                setTimeout(() => {
+                    try {
+                        db.exec('COMMIT')
+                        db.close()
+                        parentPort.postMessage('committed')
+                    } catch (error) {
+                        parentPort.postMessage('error:' + error.message)
+                    }
+                }, 500)
+            `, {
+                eval: true,
+                workerData: {
+                    modulePath: require.resolve('better-sqlite3'),
+                    dbPath: TEST_DB_PATH,
+                    sql: insertSql,
+                    args,
+                },
+            })
+
+            try {
+                await waitForWorkerMessage(worker, 'locked')
+
+                const writeStartedAt = Date.now()
+                db2.prepare(insertSql).run(...args)
+                const waitedMs = Date.now() - writeStartedAt
+
+                await waitForWorkerMessage(worker, 'committed')
+
+                expect(waitedMs).toBeGreaterThanOrEqual(200)
+                expect((await repo.findOne({ where: { value: 'waited-write' } }))?.value).toBe('waited-write')
+            } finally {
+                await worker.terminate()
+                db2.close()
+            }
+
             // 验证写入未造成数据损坏
             const integrity = await dataSource.query('PRAGMA integrity_check;')
             expect(integrity[0]?.integrity_check).toBe('ok')

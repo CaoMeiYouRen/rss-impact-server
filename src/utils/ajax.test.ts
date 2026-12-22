@@ -1,6 +1,13 @@
 import http from 'http'
 import { AddressInfo } from 'net'
 
+// ajax 仅使用 helper 的两个纯函数；mock 可避免每个用例 resetModules 后重复加载
+// PostlightParser/turndown 等重型依赖，降低测试 CPU 与耗时
+jest.mock('./helper', () => ({
+    isHttpURL: (url: string) => /^(https?:\/\/)/.test(url),
+    isSocksUrl: (url: string) => /^(socks5?:\/\/)/.test(url),
+}))
+
 describe('ajax SSRF guard', () => {
     let server: http.Server
     let baseUrl: string

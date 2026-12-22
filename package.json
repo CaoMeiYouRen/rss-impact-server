@@ -27,7 +27,7 @@
     "dev": "cross-env NODE_ENV=development nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start": "cross-env NODE_ENV=production node dist/main",
-    "test": "jest --config jest.config.ts",
+    "test": "node --max-old-space-size=1280 node_modules/jest/bin/jest.js --config jest.config.ts",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
