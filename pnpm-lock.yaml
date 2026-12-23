@@ -149,10 +149,10 @@ importers:
         version: 12.0.3(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.31(better-sqlite3@13.2.0)(ioredis@5.11.1(supports-color@8.1.1))(mysql2@3.27.0(@types/node@26.6.11))(pg@8.23.1)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@26.6.11)(typescript@6.0.3)))
       '@sentry/nestjs':
         specifier: ^11.20.0
-        version: 11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+        version: 11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/profiling-node':
         specifier: 11.16.0
-        version: 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+        version: 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
@@ -850,8 +850,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
     peerDependencies:
+      jquery: ^3.5.0
       moment-timezone: 0.5.37
     peerDependenciesMeta:
+      jquery:
+        optional: true
       moment-timezone:
         optional: true
 
@@ -4321,11 +4324,6 @@ packages:
     resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
     engines: {node: '>=20.19.0'}
 
-  cssesc@3.0.0:
-    resolution: {integrity: sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==}
-    engines: {node: '>=4'}
-    hasBin: true
-
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
 
@@ -7208,8 +7206,8 @@ packages:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
     engines: {node: '>= 0.4'}
 
-  postcss-selector-parser@6.1.5:
-    resolution: {integrity: sha512-TEHFzb5KRDKaOgJ4TYE+0jyJtFbjLvkdVOu0fZ2b6MTWzoqZd4Le+61aEppWkvTlYePgOX4ATL1wsAIPMLTw6Q==}
+  postcss-selector-parser@6.1.6:
+    resolution: {integrity: sha512-BK87/Qgti3DIcgS2PaCVoteFIkjIFvCJBizZDIVSjdlFNg4Jv+SRqbN2JONb/qQUH4ZFqfXYF+izg15W2HVRvA==}
     engines: {node: '>=4'}
 
   postcss@8.5.26:
@@ -11022,7 +11020,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sentry/bundler-plugins@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/bundler-plugins@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/core': 11.16.0
       dotenv: 17.4.2
@@ -11034,7 +11032,7 @@ snapshots:
       rollup: 4.59.0
       webpack: 5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
-  '@sentry/bundler-plugins@11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/bundler-plugins@11.20.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/core': 11.20.0
       dotenv: 17.4.2
@@ -11058,13 +11056,13 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.36.0
 
-  '@sentry/nestjs@11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/nestjs@11.20.0(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@nestjs/common': 11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 11.1.27(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@11.2.9)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
-      '@sentry/node': 11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/node': 11.20.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/server-utils': 11.20.0
     transitivePeerDependencies:
       - rollup
@@ -11075,10 +11073,10 @@ snapshots:
       detect-libc: 2.1.2
       node-abi: 3.92.0
 
-  '@sentry/node@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/node@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/bundler-plugins': 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/conventions': 0.34.0
       '@sentry/core': 11.16.0
       '@sentry/opentelemetry': 11.16.0(@opentelemetry/api@1.9.1)
@@ -11088,10 +11086,10 @@ snapshots:
       - rollup
       - webpack
 
-  '@sentry/node@11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/node@11.20.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.20.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/bundler-plugins': 11.20.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
       '@sentry/opentelemetry': 11.20.0(@opentelemetry/api@1.9.1)
@@ -11113,11 +11111,11 @@ snapshots:
       '@sentry/conventions': 0.36.0
       '@sentry/core': 11.20.0
 
-  '@sentry/profiling-node@11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))':
+  '@sentry/profiling-node@11.16.0(rollup@4.59.0)(webpack@5.107.2)':
     dependencies:
       '@sentry/conventions': 0.34.0
       '@sentry/core': 11.16.0
-      '@sentry/node': 11.16.0(rollup@4.59.0)(webpack@5.107.2(esbuild@0.28.1)(postcss@8.5.26)(uglify-js@3.19.3)(webpack-cli@5.1.4))
+      '@sentry/node': 11.16.0(rollup@4.59.0)(webpack@5.107.2)
       '@sentry/node-cpu-profiler': 2.4.4
     transitivePeerDependencies:
       - rollup
@@ -12938,8 +12936,6 @@ snapshots:
 
   css-what@8.1.0: {}
 
-  cssesc@3.0.0: {}
-
   csstype@3.2.3: {}
 
   cz-conventional-changelog-cmyr@2.0.1(@types/node@26.6.11)(commitizen@6.1.0(@types/node@26.6.11))(typescript@6.0.3):
@@ -13567,7 +13563,7 @@ snapshots:
       globals: 13.24.0
       natural-compare: 1.4.0
       nth-check: 2.1.1
-      postcss-selector-parser: 6.1.5
+      postcss-selector-parser: 6.1.6
       semver: 7.8.6
       vue-eslint-parser: 9.4.3(eslint@10.17.0(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)
       xml-name-validator: 4.0.0
@@ -16451,9 +16447,8 @@ snapshots:
 
   possible-typed-array-names@1.1.0: {}
 
-  postcss-selector-parser@6.1.5:
+  postcss-selector-parser@6.1.6:
     dependencies:
-      cssesc: 3.0.0
       util-deprecate: 1.0.2
 
   postcss@8.5.26:
