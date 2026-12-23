@@ -22,6 +22,8 @@ overrides:
   css-what: 8.1.0
   # parse5 8 为 ESM-only，强制 7.x 依赖链使用修复版本
   parse5@7: 8.1.1
+  # 修复 es-toolkit compat/template 注入告警（GHSA-mc5p-3gj7-h877，>=1.53.1）
+  es-toolkit: ^1.54.0
   cookie: ^0.7.0
   katex: ^0.18.2
   esbuild: ^0.28.1
