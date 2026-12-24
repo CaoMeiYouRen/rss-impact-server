@@ -1,0 +1,41 @@
+# 依赖安全告警豁免记录
+
+> 最后更新：2026-12-24
+> 说明：无法立即安全升级的依赖告警在此登记豁免、缓解措施、残余风险、复审期限与移除条件；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。
+
+## 豁免清单
+
+| 告警 | 严重级 | 受影响组件 | 本仓解析版本 | 状态 | reviewBy |
+|---|---|---|---|---|---|
+| `GHSA-42h4-gpjh-8xhf` / CVE-2026-145165（removeSubsets CPU） | High | `domutils`（`>=1.3.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（带缓解） | 2027-03-31 |
+| `GHSA-67qx-9g9r-35qr` / CVE-2026-145164（getFeed 媒体放大） | High | `domutils`（`>=2.8.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（当前路径不可达） | 2027-03-31 |
+
+同依赖的 4 条 moderate 告警（`GHSA-qx47-vpjg-465w`、`GHSA-f3vc-4w2g-4762`、`GHSA-5pwf-qwq7-cwxj`、`GHSA-pvqx-4ghw-x6gp`）由同一 `domutils` 升级一并关闭，随上表共同复审；不在本表单独拆分。
+
+## 依赖链与无法升级原因
+
+- 生产链：`@cao-mei-you-ren/postlight_parser@3.0.3 → cheerio@1.2.0 → domutils@3.2.2`；`cheerio` 的 `domutils` 直接依赖声明为 `^3.2.2`。
+- 修复版本：`domutils@4.1.0`（npm 最新 4.1.2，ESM-only，需 Node `>=20.19.0`，并升级 `domhandler@6`/`dom-serializer@3`/`domelementtype@3`）。
+- 无法直接 override `domutils@4.1.2`：`cheerio@1.2.0` 与其不兼容（实测 `cheerio.load/find` 报 `TypeError: adapter.isTag is not a function`），且 `cheerio` 无已发布兼容版本；`@cao-mei-you-ren/postlight_parser` 3.0.3 为最新版本，仍依赖 `cheerio ^1.0.0-rc.12`。
+- 上游状态（2026-12-24 只读核对）：cheerio GitHub main 已升级 `domutils ^4.1.2` / `htmlparser2 ^12` / `parse5 ^8.1.1`（PR #5863、#5869 已合并），issue #5852 跟踪依赖漏洞并等待发版；npm 最新仍为 `cheerio@1.2.0`（2026-01-23 发布）。
+- 另外 dev 链 `@lint-md/cli@2.0.0 → eslint-plugin-html@7.1.0 → htmlparser2@8.0.2 → domutils@3.2.2` 也会命中同一 `domutils` 告警，仅影响开发/构建工具，不纳入本运行时豁免的暴露面结论，但 `pnpm audit` 全量输出会继续显示。
+
+## 缓解措施（2026-12-24 已实施）
+
+- 空/纯空白 HTML 直接跳过，避免 PostlightParser 空 `preparedResponse` 回退到其自带无 SSRF 守卫抓取。
+- 全文提取解析前以轻量 HTML 词法扫描限制体积（默认 2 MiB）、近似嵌套深度（默认 128）、标签数量（默认 10000）；覆盖 void/非 void 自闭合、畸形注释/CDATA、SVG/MathML 各自命名空间与集成点/突破标签/闭合边界、常见可选结束标签；超限跳过并记录脱敏日志（`FullTextSkippedError`，不回显 HTML；解析异常含标记片段时省略详细内容）。
+- 初始 HTML 抓取受 `ajax` SSRF 守卫与可配置超时、`maxContentLength` 约束；`getFullText` 显式传 `fetchAllPages: false`，禁止 PostlightParser 自动请求 `next_page_url`，消除额外抓取绕过 SSRF 风险。
+- PostlightParser 解析移至受控 `worker_threads`（V8 老生代堆上限 256 MB、默认 15 秒超时，超时终止并等待退出），并用全局 `p-queue` 限制全文抓取/解析并发（默认 2），避免阻塞 Node 主事件循环。
+- 详见 [全文提取安全缓解](./fulltext-mitigation.md)。
+
+## 残余风险
+
+- `GHSA-42h4-gpjh-8xhf`：`removeSubsets` 路径在 `feed.isFullText=true` 时经 `getFullText → PostlightParser → cheerio.find()` 可达；扫描器为启发式而非完整 HTML5 解析器，限制内或极端畸形 HTML 仍可能消耗有限 CPU/内存，最终由 Worker 超时/堆上限与并发约束降低影响，但缺陷仍存在于 `domutils@3.2.2` 依赖中；超限或极端合法页面会跳过全文提取。
+- `GHSA-67qx-9g9r-35qr`：当前代码与 Postlight bundle 无 `getFeed`/`parseFeed` 调用，正常路径不可达；若后续新增 `domutils.getFeed`/`htmlparser2.parseFeed` 调用则风险上升。
+- 超限/空页面跳过全文提取（保留 RSS 原始内容）属于预期降级；worker 启动带来少量开销，慢抓取会占用并发队列槽位。
+
+## 复审与移除条件
+
+- **reviewBy：2027-03-31**。到期前若上游仍未发布兼容版本，需重新评估延期（经用户确认并更新本表 `reviewBy`）或启动解析库替换（候选：`@mozilla/readability` + DOM 实现等，另立任务评估）。
+- **提前移除条件**：cheerio 发布依赖 `domutils >=4.1.0` 的版本后，升级/override cheerio（及必要时 `postlight_parser` 依赖），运行 `pnpm install --frozen-lockfile`、质量门与全文抓取回归测试，确认 `pnpm audit` 中对应 domutils 告警清零后移除两条豁免记录；若为 cheerio 首版升级则同步验证 `PostlightParser` 兼容性。
+- 每次移除/变更依赖时复核本表；当前 Dependabot 与 `pnpm audit` 告警状态保持原样，不操作 GitHub issue/PR 或告警状态（后续如需关闭/忽略须另行授权）。
