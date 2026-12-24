@@ -177,3 +177,17 @@ export const SSRF_ALLOW_PRIVATE_NETWORK = env.SSRF_ALLOW_PRIVATE_NETWORK === 'tr
 export const SSRF_ALLOWED_CIDRS = env.SSRF_ALLOWED_CIDRS?.split(',')?.map((e) => e?.trim())?.filter(Boolean) ?? []
 // 额外封禁的 CIDR
 export const SSRF_BLOCKED_CIDRS = env.SSRF_BLOCKED_CIDRS?.split(',')?.map((e) => e?.trim())?.filter(Boolean) ?? []
+
+function parsePositiveIntegerEnv(value: string | undefined, fallback: number, min = 1): number {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) && parsed >= min ? Math.floor(parsed) : fallback
+}
+
+// 全文提取（PostlightParser / cheerio）资源限制与超时：
+// 防止不可信 HTML 触发 domutils 高 CPU（GHSA-42h4-gpjh-8xhf）或阻塞主线程。
+export const FULL_TEXT_CONCURRENCY = parsePositiveIntegerEnv(env.FULL_TEXT_CONCURRENCY, 2)
+export const FULL_TEXT_MAX_HTML_BYTES = parsePositiveIntegerEnv(env.FULL_TEXT_MAX_HTML_BYTES, 2 * 1024 * 1024)
+export const FULL_TEXT_MAX_HTML_DEPTH = parsePositiveIntegerEnv(env.FULL_TEXT_MAX_HTML_DEPTH, 128)
+export const FULL_TEXT_MAX_HTML_TAGS = parsePositiveIntegerEnv(env.FULL_TEXT_MAX_HTML_TAGS, 10_000)
+export const FULL_TEXT_FETCH_TIMEOUT_MS = parsePositiveIntegerEnv(env.FULL_TEXT_FETCH_TIMEOUT_MS, 2 * 60 * 1000)
+export const FULL_TEXT_PARSE_TIMEOUT_MS = parsePositiveIntegerEnv(env.FULL_TEXT_PARSE_TIMEOUT_MS, 15 * 1000)

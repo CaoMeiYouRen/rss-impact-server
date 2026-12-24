@@ -12,10 +12,10 @@ import { CQImage } from 'go-cqwebsocket/out/tags'
 import { encode, decode } from 'gpt-3-encoder'
 import * as betterBytes from 'better-bytes'
 import ms from 'ms'
-import PostlightParser from '@cao-mei-you-ren/postlight_parser'
 import { decodeXML } from 'entities'
 import { ajax } from './ajax'
-import { ALLOWED_EMAIL_DOMAINS, TZ } from '@/app.config'
+import { FullText, FullTextSkippedError, fullTextQueue, parseFullTextHtml, validateFullTextHtml } from './fulltext'
+import { ALLOWED_EMAIL_DOMAINS, FULL_TEXT_FETCH_TIMEOUT_MS, FULL_TEXT_MAX_HTML_BYTES, TZ } from '@/app.config'
 // TODO 考虑支持国际化
 import 'dayjs/locale/zh-cn'
 
@@ -634,23 +634,6 @@ export function timeFromNow(time: number) {
     return `${time.toFixed(2)} days`
 }
 
-interface FullText {
-    title?: string | null // 文章标题
-    content?: string | null // 文章主要内容
-    author?: string | null // 文章作者
-    date_published?: string | null // 文章发布日期
-    lead_image_url?: string | null // 文章主要图片的 URL
-    dek?: string | null // 文章的短描述(dek)
-    next_page_url?: string | null // 文章下一页的 URL
-    url?: string | null // 文章的 URL
-    domain?: string | null // 文章 URL 的域名
-    excerpt?: string | null // 文章的摘要或简介
-    word_count?: number | null // 文章的总字数
-    direction?: string | null // 文章的文本方向(如"ltr"表示从左到右)
-    total_pages?: number | null // 文章的总页数
-    rendered_pages?: number | null // 实际渲染的页数
-}
-
 /**
  * 抓取网页全文
  *
@@ -659,12 +642,23 @@ interface FullText {
  * @export
  * @param url
  */
-export async function getFullText(url: string, proxyUrl?: string) {
-    const resp = await ajax<string>({ url, proxyUrl, timeout: ms('2 m') })
-    const html = resp.data
-    const result: FullText = await PostlightParser.parse(url, { html })
-    result.content = decodeXML(result.content)
-    return result
+export async function getFullText(url: string, proxyUrl?: string): Promise<FullText> {
+    return fullTextQueue.add(async () => {
+        const resp = await ajax<string>({
+            url,
+            proxyUrl,
+            timeout: FULL_TEXT_FETCH_TIMEOUT_MS ?? 2 * 60 * 1000,
+            maxContentLength: FULL_TEXT_MAX_HTML_BYTES ?? 2 * 1024 * 1024,
+        })
+        const html = resp.data
+        if (typeof html !== 'string') {
+            throw new FullTextSkippedError('全文提取已跳过：响应内容不是文本')
+        }
+        validateFullTextHtml(html)
+        const result = await parseFullTextHtml(url, html)
+        result.content = decodeXML(result.content)
+        return result
+    })
 }
 
 /**

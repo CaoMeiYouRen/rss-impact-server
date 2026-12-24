@@ -11,6 +11,7 @@ export interface AjaxConfig {
     method?: Method
     headers?: AxiosRequestHeaders
     timeout?: number
+    maxContentLength?: number
     baseURL?: string
     responseType?: ResponseType
     proxyUrl?: string
@@ -49,7 +50,7 @@ export function getHttpAgent(proxyUrl: string) {
  */
 export async function ajax<T = any>(config: AjaxConfig): Promise<AxiosResponse<T>> {
     try {
-        const { url, query = {}, data, method = 'GET', headers = {}, timeout = 10000, baseURL, responseType, proxyUrl, signal } = config
+        const { url, query = {}, data, method = 'GET', headers = {}, timeout = 10000, maxContentLength, baseURL, responseType, proxyUrl, signal } = config
         const targetUrl = baseURL ? new URL(url, baseURL).toString() : url
         if (proxyUrl) {
             await assertSafeProxyUrl(proxyUrl, { resolve: true })
@@ -70,6 +71,7 @@ export async function ajax<T = any>(config: AjaxConfig): Promise<AxiosResponse<T
             params: query,
             data,
             timeout,
+            ...(maxContentLength !== undefined ? { maxContentLength } : {}),
             responseType,
             signal,
             ...agents,
