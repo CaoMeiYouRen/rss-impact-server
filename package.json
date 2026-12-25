@@ -62,7 +62,7 @@
     "@nestjs/typeorm": "^12.0.2",
     "@sentry/nestjs": "^11.20.0",
     "@sentry/profiling-node": "11.16.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "bcrypt": "^6.0.0",
     "better-bytes": "^1.2.6",
     "better-sqlite3": "^13.2.0",
