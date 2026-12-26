@@ -1,5 +1,20 @@
 # rss-impact-server
 
+## [1.19.12](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.11...v1.19.12) (2026-12-26)
+
+
+### ✅ 测试
+
+* **jest:** 修复受限容器中测试超时与内存抖动 ([b8c35b7](https://github.com/CaoMeiYouRen/rss-impact-server/commit/b8c35b7))
+
+
+### 🐛 Bug 修复
+
+* **deps:** 修复 css-what、semver 与 glob 安全告警 ([051bf53](https://github.com/CaoMeiYouRen/rss-impact-server/commit/051bf53))
+* **deps:** 修复 mysql2 与 parse5 高危安全告警 ([7d38a5e](https://github.com/CaoMeiYouRen/rss-impact-server/commit/7d38a5e))
+* **docker:** 构建镜像前复制 pnpm patches 目录 ([1951f60](https://github.com/CaoMeiYouRen/rss-impact-server/commit/1951f60))
+* **security:** 缓解全文提取 domutils 风险并隔离解析 ([7c59fc5](https://github.com/CaoMeiYouRen/rss-impact-server/commit/7c59fc5))
+
 ## [1.19.11](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.10...v1.19.11) (2026-12-05)
 
 
