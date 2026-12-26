@@ -1,5 +1,6 @@
 import http from 'http'
 import { AddressInfo } from 'net'
+import { createRequire } from 'node:module'
 import {
     assessHtmlComplexity,
     createPostlightParseOptions,
@@ -160,6 +161,21 @@ describe('createPostlightParseOptions', () => {
 })
 
 describe('parseFullTextHtml', () => {
+    it('应兼容 PostlightParser 4.0.0 的 CJS 导出并解析正文', async () => {
+        const nodeRequire = createRequire(__filename)
+        const parserPackage = nodeRequire('@cao-mei-you-ren/postlight_parser/package.json') as { version: string }
+        expect(parserPackage.version).toBe('4.0.0')
+        const parserModule = nodeRequire('@cao-mei-you-ren/postlight_parser') as { parse?: unknown }
+        expect(typeof parserModule.parse).toBe('function')
+
+        const paragraph = 'This is a sufficiently long paragraph of article body text that should be recognized by the content extractor as meaningful prose. '.repeat(4)
+        const html = `<html><body><article><h1>Compatibility Title</h1>${`<p>${paragraph}</p>`.repeat(4)}</article></body></html>`
+        const result = await parseFullTextHtml('https://example.com/article', html)
+        expect(result.title).toBe('Compatibility Title')
+        expect(result.content).toContain('meaningful prose')
+        expect(result.word_count).toBeGreaterThan(0)
+    })
+
     it('空 HTML 应跳过且不触发 PostlightParser 兜底网络抓取', async () => {
         let hits = 0
         const server = http.createServer((_req, res) => {

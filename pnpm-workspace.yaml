@@ -129,6 +129,7 @@ packageExtensions:
 minimumReleaseAgeExclude:
   - eslint-config-cmyr@3.0.0-beta.4
   - push-all-in-one@4.7.2
+  - '@cao-mei-you-ren/postlight_parser@4.0.0'
 
 patchedDependencies:
   # glob 8 升级到 14 后改为 Promise API，适配 @lint-md/cli@2.0.0 旧调用

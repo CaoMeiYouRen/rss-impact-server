@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node.js@lts environment
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26.13.1"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       - run: pnpm run lint

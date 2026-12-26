@@ -1,6 +1,6 @@
 # 依赖安全告警豁免记录
 
-> 最后更新：2026-12-24
+> 最后更新：2026-12-26
 > 说明：无法立即安全升级的依赖告警在此登记豁免、缓解措施、残余风险、复审期限与移除条件；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。
 
 ## 豁免清单
@@ -14,10 +14,10 @@
 
 ## 依赖链与无法升级原因
 
-- 生产链：`@cao-mei-you-ren/postlight_parser@3.0.3 → cheerio@1.2.0 → domutils@3.2.2`；`cheerio` 的 `domutils` 直接依赖声明为 `^3.2.2`。
+- 生产链：`@cao-mei-you-ren/postlight_parser@4.0.0 → cheerio@1.2.0 → domutils@3.2.2`；`cheerio` 的 `domutils` 直接依赖声明为 `^3.2.2`。
 - 修复版本：`domutils@4.1.0`（npm 最新 4.1.2，ESM-only，需 Node `>=20.19.0`，并升级 `domhandler@6`/`dom-serializer@3`/`domelementtype@3`）。
-- 无法直接 override `domutils@4.1.2`：`cheerio@1.2.0` 与其不兼容（实测 `cheerio.load/find` 报 `TypeError: adapter.isTag is not a function`），且 `cheerio` 无已发布兼容版本；`@cao-mei-you-ren/postlight_parser` 3.0.3 为最新版本，仍依赖 `cheerio ^1.0.0-rc.12`。
-- 上游状态（2026-12-24 只读核对）：cheerio GitHub main 已升级 `domutils ^4.1.2` / `htmlparser2 ^12` / `parse5 ^8.1.1`（PR #5863、#5869 已合并），issue #5852 跟踪依赖漏洞并等待发版；npm 最新仍为 `cheerio@1.2.0`（2026-01-23 发布）。
+- 无法直接 override `domutils@4.1.2`：`cheerio@1.2.0` 与其不兼容（实测 `cheerio.load/find` 报 `TypeError: adapter.isTag is not a function`），且 `cheerio` 无已发布兼容版本；`@cao-mei-you-ren/postlight_parser@4.0.0` 仍声明依赖 `cheerio ^1.2.0`，其仓库内通过 `pnpm overrides` + `patches/domutils@4.1.2.patch` 使用 4.1.2 的做法不会随 npm 包发布，对本仓依赖解析不生效。
+- 上游状态（2026-12-26 只读核对）：`postlight_parser@4.0.0` 已发布（Node `>=26.13.0`）；`cheerio` GitHub main 已升级 `domutils ^4.1.2` / `htmlparser2 ^12` / `parse5 ^8.1.1`（PR #5863、#5869 已合并），issue #5852 跟踪依赖漏洞并等待发版；npm 最新仍为 `cheerio@1.2.0`（2026-01-23 发布）。
 - 另外 dev 链 `@lint-md/cli@2.0.0 → eslint-plugin-html@7.1.0 → htmlparser2@8.0.2 → domutils@3.2.2` 也会命中同一 `domutils` 告警，仅影响开发/构建工具，不纳入本运行时豁免的暴露面结论，但 `pnpm audit` 全量输出会继续显示。
 
 ## 缓解措施（2026-12-24 已实施）
