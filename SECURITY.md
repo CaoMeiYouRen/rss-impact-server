@@ -70,7 +70,7 @@
 - 提交遵循 [贡献指南](./CONTRIBUTING.md) 的约定式提交规范；安全修复使用 `fix(security): ...`，以便发布 patch 版本。
 - 一个提交对应一个逻辑修复，并附带覆盖原漏洞路径的回归测试。
 - 涉及默认行为收紧时，同步更新配置示例、部署文档与升级说明。
-- 无法立即安全升级的依赖告警须在 [依赖安全告警豁免记录](./docs/security-waivers.md) 登记缓解措施、残余风险、复审期限（reviewBy）与移除条件，告警本身保持可见。
+- 无法立即安全升级的依赖告警须在 [`.github/dependfix-waivers.json`](./.github/dependfix-waivers.json) 登记豁免元数据与缓解措施；残余风险、复审期限（reviewBy）与移除条件见 [解释文档](./docs/security-waivers.md)；告警本身保持可见。
 - 公告发布前，不在公开提交或 PR 中附带可直接利用的 PoC。
 
 ## 部署基线
@@ -88,4 +88,4 @@
 - Report privately via GitHub Security Advisories. Do not open public issues or PRs.
 - Include affected version, component, prerequisites, minimal reproduction, impact, and redacted evidence.
 - Security fixes use `fix(security): ...` and include regression tests. Disclosure is coordinated after a patched release.
-- Dependency alerts that cannot be fixed immediately are tracked with mitigations, review dates and removal conditions in the [waiver log](./docs/security-waivers.md).
+- Dependency alerts that cannot be fixed immediately have waiver metadata and mitigations recorded in the [waiver file](./.github/dependfix-waivers.json); residual risks, review dates and removal conditions are documented in the [explanation](./docs/security-waivers.md).

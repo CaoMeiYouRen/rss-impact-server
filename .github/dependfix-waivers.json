@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 2,
+  "waivers": [
+    {
+      "source": "dependabot",
+      "id": "rss-ghsa-42h4-gpjh-8xhf",
+      "ecosystem": "npm",
+      "package": "domutils",
+      "advisory": {
+        "ghsa": "GHSA-42h4-gpjh-8xhf",
+        "cve": "CVE-2026-145165"
+      },
+      "scope": "runtime",
+      "manifestPath": "pnpm-lock.yaml",
+      "installedVersion": "3.2.2",
+      "category": "no-fix",
+      "reason": "domutils 4.1.0 为修复版本，但 cheerio 1.2.0 与 domutils 4.x 不兼容，当前无已发布兼容版本，暂无兼容升级路径；已通过全文提取 HTML 体积/深度/标签预扫描、Worker 堆上限与超时、全局并发限制降低 removeSubsets 资源耗尽风险。",
+      "compensatingControls": [
+        "全文提取前校验 HTML 体积上限 2MiB、嵌套深度 128、标签数 10000，超限跳过并记录脱敏错误",
+        "解析在独立 Worker 执行：V8 老生代堆上限 256MB、默认 15 秒超时、超时终止并等待退出",
+        "全局全文抓取/解析队列并发默认 2；初始抓取经 ajax SSRF 守卫并设置超时与 maxContentLength",
+        "PostlightParser 显式 fetchAllPages=false，空/纯空白 HTML 直接跳过并禁用额外请求"
+      ],
+      "owner": "CaoMeiYouRen",
+      "ticket": "docs/security-waivers.md",
+      "approvedBy": "CaoMeiYouRen",
+      "approvedAt": "2026-12-30",
+      "reviewBy": "2027-03-31",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "source": "dependabot",
+      "id": "rss-ghsa-67qx-9g9r-35qr",
+      "ecosystem": "npm",
+      "package": "domutils",
+      "advisory": {
+        "ghsa": "GHSA-67qx-9g9r-35qr",
+        "cve": "CVE-2026-145164"
+      },
+      "scope": "runtime",
+      "manifestPath": "pnpm-lock.yaml",
+      "installedVersion": "3.2.2",
+      "category": "no-fix",
+      "reason": "domutils 4.1.0 为修复版本，但 cheerio 1.2.0 与 domutils 4.x 不兼容，当前无已发布兼容版本，暂无兼容升级路径；本仓代码与 PostlightParser bundle 无 getFeed/parseFeed 调用，当前路径不可达，若未来新增调用需重新评估。",
+      "compensatingControls": [
+        "当前代码与 PostlightParser bundle 无 getFeed/parseFeed 调用；保留全文提取输入边界（2MiB/深度128/标签10000、Worker 256MB/15s、并发2）作为纵深防护"
+      ],
+      "owner": "CaoMeiYouRen",
+      "ticket": "docs/security-waivers.md",
+      "approvedBy": "CaoMeiYouRen",
+      "approvedAt": "2026-12-30",
+      "reviewBy": "2027-03-31",
+      "expiresAt": "2027-03-31"
+    }
+  ]
+}

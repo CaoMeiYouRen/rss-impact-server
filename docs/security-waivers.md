@@ -1,7 +1,9 @@
-# 依赖安全告警豁免记录
+# 依赖安全告警豁免记录（解释文档）
 
-> 最后更新：2026-12-26
-> 说明：无法立即安全升级的依赖告警在此登记豁免、缓解措施、残余风险、复审期限与移除条件；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。
+> 最后更新：2026-12-30
+> **机器事实源**：仓库根 `.github/dependfix-waivers.json`（dependfix v0.2，`schemaVersion: 2`，source=dependabot）。本文件保留为豁免理由、缓解措施、残余风险与复审/移除条件的解释文档，不再作为机器事实源。
+> **发布门禁状态**：本次仅完成台账迁移，发布门禁尚未切换到 repo-v1；切换需另行授权并完成等价双跑与审计记录。
+> 说明：无法立即安全升级的依赖告警须在机器事实源登记；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。本轮迁移经 owner 确认：owner/approvedBy=`CaoMeiYouRen`、approvedAt=`2026-12-30`、reviewBy/expiresAt=`2027-03-31`、category=`no-fix`。
 
 ## 豁免清单
 
@@ -36,6 +38,12 @@
 
 ## 复审与移除条件
 
-- **reviewBy：2027-03-31**。到期前若上游仍未发布兼容版本，需重新评估延期（经用户确认并更新本表 `reviewBy`）或启动解析库替换（候选：`@mozilla/readability` + DOM 实现等，另立任务评估）。
+- **reviewBy：2027-03-31**。到期前若上游仍未发布兼容版本，需重新评估延期（经用户确认并更新 `.github/dependfix-waivers.json` 的 `reviewBy`/`approvedAt`/`expiresAt` 及本文档）或启动解析库替换（候选：`@mozilla/readability` + DOM 实现等，另立任务评估）。
 - **提前移除条件**：cheerio 发布依赖 `domutils >=4.1.0` 的版本后，升级/override cheerio（及必要时 `postlight_parser` 依赖），运行 `pnpm install --frozen-lockfile`、质量门与全文抓取回归测试，确认 `pnpm audit` 中对应 domutils 告警清零后移除两条豁免记录；若为 cheerio 首版升级则同步验证 `PostlightParser` 兼容性。
-- 每次移除/变更依赖时复核本表；当前 Dependabot 与 `pnpm audit` 告警状态保持原样，不操作 GitHub issue/PR 或告警状态（后续如需关闭/忽略须另行授权）。
+- 每次移除/变更依赖时复核机器事实源 `.github/dependfix-waivers.json` 与本解释文档；当前 Dependabot 与 `pnpm audit` 告警状态保持原样，不操作 GitHub issue/PR 或告警状态（后续如需关闭/忽略须另行授权）。
+
+## 迁移记录（2026-12-30）
+
+- 用户 2026-12-30 确认两条 domutils High 候选及审批元数据：owner/approvedBy=`CaoMeiYouRen`、approvedAt=`2026-12-30`、reviewBy/expiresAt=`2027-03-31`、category=`no-fix`、ticket=`docs/security-waivers.md`；正式条目见 `.github/dependfix-waivers.json`（schemaVersion 2）。
+- 只读验证：dependfix `gate --profile daily --waiver-source repo-v1` 返回 `validEntries=2`、`invalidWaiverEntries=0`、`alertsWaived=2`（#370/#371）、`effectiveUnfixed=1`（仅 Code Scanning #9 dismissed critical 阻断）；`gate-reconcile --profile daily --legacy-format none` 相对 `none` 基线记录 `falsePassInRepoV1=2`，原因是 `none` 基线没有任何豁免，不代表旧人工台账语义差异；旧人工台账在迁移前为权威，本文件保留理由、残余风险与移除条件。
+- 发布门禁未切换到 repo-v1，默认发布门禁/豁免来源保持现状；后续切换需另行授权并完成等价双跑与审计记录。Code Scanning Critical #9 不生成豁免候选且永不豁免。
