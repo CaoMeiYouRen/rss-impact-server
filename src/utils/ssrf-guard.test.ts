@@ -1,5 +1,7 @@
+import fs from 'fs'
+import path from 'path'
 import dns from 'dns'
-import { assertSafeHostname, assertSafeProxyUrl, assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, isBlockedAddress, isSafeHttpUrl, isSafeProxyUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
+import { assertSafeHostname, assertSafeProxyUrl, assertSafeUrl, assertSafeUrlsInValue, createSafeLookup, getSafeRequestUrl, isBlockedAddress, isSafeHttpUrl, isSafeProxyUrl, normalizeHostname, SafeLookupFunction, SsrfBlockedError } from './ssrf-guard'
 
 const strictOptions = {
     allowPrivateNetwork: false,
@@ -143,6 +145,32 @@ describe('assertSafeUrl', () => {
 
     it('should allow a hostname resolving to a private address when private network is enabled', async () => {
         await expect(assertSafeUrl('http://localhost:3000/', { ...allowPrivateOptions, resolve: true })).resolves.toBeInstanceOf(URL)
+    })
+
+    it('getSafeRequestUrl 应返回规范化后的 URL 字符串', async () => {
+        await expect(getSafeRequestUrl('HTTP://Example.COM:80/a/../b?x=1', strictOptions))
+            .resolves.toBe('http://example.com/b?x=1')
+    })
+
+    it('getSafeRequestUrl 应拒绝内网地址与非法协议', async () => {
+        await expect(getSafeRequestUrl('http://169.254.169.254/latest/meta-data/', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(getSafeRequestUrl('file:///etc/passwd', strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
+})
+
+describe('CodeQL request-forgery barrier 模型', () => {
+    it('应与 getSafeRequestUrl 函数名保持同步', () => {
+        const modelPath = path.resolve(__dirname, '../../.github/codeql/extensions/rss-impact-server-javascript/models/ssrf-barriers.model.yml')
+        const model = fs.readFileSync(modelPath, 'utf8')
+        expect(model).toContain('file:src/utils/ssrf-guard.ts')
+        expect(model).toContain('Member[getSafeRequestUrl].ReturnValue.Awaited')
+        expect(model).toContain('request-forgery')
+    })
+
+    it('应在 ajax 请求处保留 CodeQL 行内抑制说明作为模型未生效时的兜底', () => {
+        const ajaxSource = fs.readFileSync(path.resolve(__dirname, 'ajax.ts'), 'utf8')
+        expect(ajaxSource).toContain('// codeql[js/request-forgery]')
+        expect(ajaxSource).toContain('getSafeRequestUrl')
     })
 })
 

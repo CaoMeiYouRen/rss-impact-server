@@ -1,0 +1,10 @@
+# Repository-local CodeQL model pack (automatically loaded by default setup).
+# Declares the SSRF sanitizer used by src/utils/ajax.ts so CodeQL's
+# js/request-forgery taint analysis recognizes the existing validation boundary.
+name: caomeiyouren/rss-impact-server-javascript-models
+version: 1.0.0
+library: true
+extensionTargets:
+  codeql/javascript-all: "*"
+dataExtensions:
+  - models/**/*.yml

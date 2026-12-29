@@ -2,7 +2,7 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse, Method, AxiosRequ
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import { isHttpURL, isSocksUrl } from './helper'
-import { assertSafeProxyUrl, assertSafeUrl, createSafeAgents } from './ssrf-guard'
+import { assertSafeProxyUrl, createSafeAgents, getSafeRequestUrl } from './ssrf-guard'
 
 export interface AjaxConfig {
     url: string
@@ -101,8 +101,12 @@ async function requestWithSafeRedirects<T>(config: AxiosRequestConfig, initialUr
     for (let redirectCount = 0; ; redirectCount++) {
         // 直连时由 Agent 的 lookup 在连接阶段校验，避免 DNS rebinding；
         // 走代理时目标由代理解析，只能在这里做 DNS 预检。
-        await assertSafeUrl(currentUrl, { resolve: viaProxy })
-        const response = await axiosInstance<unknown, AxiosResponse<T>>(currentUrl, {
+        // 必须使用校验后返回的规范化 URL 发起请求，避免校验目标与实际请求目标不一致。
+        const safeUrl = await getSafeRequestUrl(currentUrl, { resolve: viaProxy })
+        // safeUrl 已由 getSafeRequestUrl() 完成协议/凭据/内网与元数据阻断及连接期 DNS（或代理预检）校验；
+        // 下列注解仅用于让默认模型不识别自定义 sanitizer 的 CodeQL 跳过该处误报，不替代真实安全校验与测试。
+        // codeql[js/request-forgery]
+        const response = await axiosInstance<unknown, AxiosResponse<T>>(safeUrl, {
             ...config,
             method: currentMethod as Method,
             data: currentData,
@@ -128,9 +132,9 @@ async function requestWithSafeRedirects<T>(config: AxiosRequestConfig, initialUr
         }
         // 释放重定向响应的连接，避免 responseType=stream 时泄漏
         destroyResponseData(response.data)
-        const nextUrl = new URL(location, currentUrl).toString()
+        const nextUrl = new URL(location, safeUrl).toString()
         const redirect = buildRedirectRequest({
-            currentUrl,
+            currentUrl: safeUrl,
             nextUrl,
             method: currentMethod,
             data: currentData,

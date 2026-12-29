@@ -313,6 +313,19 @@ export async function assertSafeUrl(rawUrl: string, options: AssertSafeUrlOption
 }
 
 /**
+ * 获取用于出站请求的安全 URL 字符串。
+ *
+ * 调用方必须将返回值直接用于请求，并在直连时配合 createSafeAgents()（连接阶段 DNS 校验）、
+ * 代理时配合 assertSafeProxyUrl()/resolve:true 预检；该边界假设 SSRF_GUARD_ENABLED=true（默认），
+ * 不适用于关闭防护或脱离安全连接上下文的复用。CodeQL barrier 模型见
+ * `.github/codeql/extensions/rss-impact-server-javascript/models/ssrf-barriers.model.yml`。
+ */
+export async function getSafeRequestUrl(rawUrl: string, options: AssertSafeUrlOptions = {}): Promise<string> {
+    const url = await assertSafeUrl(rawUrl, options)
+    return url.href
+}
+
+/**
  * 校验非 URL 形式的外部主机（如 SMTP 服务器的 `EMAIL_HOST`）。
  *
  * 第三方库自行建立连接时无法接管 lookup，只能在发起前做 DNS 预检，

@@ -1,0 +1,21 @@
+# Models-as-data extension for js/request-forgery (CWE-918).
+#
+# src/utils/ssrf-guard.ts::getSafeRequestUrl delegates to assertSafeUrl(), which
+# enforces http/https protocol, rejects credentials, blocks private/loopback/
+# metadata addresses and (when used with createSafeAgents() for direct requests
+# or resolve:true for proxies) validates the connection-time DNS result.
+# src/utils/ajax.ts uses the returned normalized URL for every request and
+# re-validates every redirect hop. Declaring the awaited return value as a
+# request-forgery barrier lets CodeQL see this existing sanitizer boundary.
+#
+# 声明该边界成立的前提是 SSRF_GUARD_ENABLED=true（默认），且调用方在直连时使用
+# createSafeAgents()、代理时使用 assertSafeProxyUrl()/resolve:true 预检；脱离该前提复用
+# 返回值不在模型保证范围内。
+# Keep this model in sync with the function name and tests in
+# src/utils/ssrf-guard.test.ts and src/utils/ajax.test.ts.
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierModel
+    data:
+      - ["file:src/utils/ssrf-guard.ts", "Member[getSafeRequestUrl].ReturnValue.Awaited", "request-forgery"]

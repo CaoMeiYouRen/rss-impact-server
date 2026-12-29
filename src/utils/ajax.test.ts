@@ -87,6 +87,18 @@ describe('ajax SSRF guard', () => {
         await expect(ajax({ url: `${baseUrl}/ok` })).rejects.toMatchObject({ name: 'SsrfBlockedError' })
     })
 
+    it('should block user-provided hostnames resolving to loopback at connection time', async () => {
+        const ajax = await importAjax()
+        const { port } = server.address() as AddressInfo
+        await expect(ajax({ url: `http://localhost:${port}/ok` })).rejects.toMatchObject({ name: 'SsrfBlockedError' })
+    })
+
+    it('should reject credentials in user-provided urls before requesting', async () => {
+        const ajax = await importAjax()
+        const { port } = server.address() as AddressInfo
+        await expect(ajax({ url: `http://user:pass@127.0.0.1:${port}/ok` })).rejects.toMatchObject({ name: 'SsrfBlockedError' })
+    })
+
     it('should block unsafe proxy urls before requesting', async () => {
         const ajax = await importAjax()
         await expect(ajax({
