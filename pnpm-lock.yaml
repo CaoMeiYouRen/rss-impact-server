@@ -350,8 +350,8 @@ importers:
         specifier: ^10.4.15
         version: 10.4.22(@nestjs/common@11.1.27(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(@nestjs/platform-express@11.2.9)
       '@semantic-release/changelog':
-        specifier: ^7.0.0
-        version: 7.0.0(semantic-release@26.0.3(supports-color@8.1.1))
+        specifier: ^8.0.0
+        version: 8.0.0(@semantic-release/core@1.0.0(supports-color@8.1.1))
       '@semantic-release/exec':
         specifier: ^8.0.1
         version: 8.0.1(@semantic-release/core@1.0.0(supports-color@8.1.1))(supports-color@8.1.1)
@@ -2609,6 +2609,12 @@ packages:
     engines: {node: ^22.22.2 || >=24.15}
     peerDependencies:
       semantic-release: '>=20.1.0'
+
+  '@semantic-release/changelog@8.0.0':
+    resolution: {integrity: sha512-LeCQwPXn6TNrMDovM5uRH9WIvXOimft0K7Wbp4c/5JZ27Rw4AeH19CmvBlk7LlE4pvtTwkpePKB6uvynDI8Kig==}
+    engines: {node: '>=26.13'}
+    peerDependencies:
+      '@semantic-release/core': '>=1.0.0'
 
   '@semantic-release/commit-analyzer@14.0.0':
     resolution: {integrity: sha512-AkO8OFLLCb3rYReJF0w7YP2h7KaIWk42dMsGQx8DM+iqYVRYst/CBfhprDFmAWiZYHfTbvdDYNI3M00o/7dcCQ==}
@@ -11116,6 +11122,13 @@ snapshots:
       aggregate-error: 5.0.0
       lodash-es: 4.18.1
       semantic-release: 26.0.3(supports-color@8.1.1)
+
+  '@semantic-release/changelog@8.0.0(@semantic-release/core@1.0.0(supports-color@8.1.1))':
+    dependencies:
+      '@semantic-release/core': 1.0.0(supports-color@8.1.1)
+      '@semantic-release/error': 4.0.0
+      aggregate-error: 5.0.0
+      lodash-es: 4.18.1
 
   '@semantic-release/commit-analyzer@14.0.0(@semantic-release/core@1.0.0(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
