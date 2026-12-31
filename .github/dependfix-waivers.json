@@ -13,7 +13,7 @@
       "scope": "runtime",
       "manifestPath": "pnpm-lock.yaml",
       "installedVersion": "3.2.2",
-      "category": "no-fix",
+      "category": "mitigated",
       "reason": "domutils 4.1.0 为修复版本，但 cheerio 1.2.0 与 domutils 4.x 不兼容，当前无已发布兼容版本，暂无兼容升级路径；已通过全文提取 HTML 体积/深度/标签预扫描、Worker 堆上限与超时、全局并发限制降低 removeSubsets 资源耗尽风险。",
       "compensatingControls": [
         "全文提取前校验 HTML 体积上限 2MiB、嵌套深度 128、标签数 10000，超限跳过并记录脱敏错误",
@@ -40,7 +40,7 @@
       "scope": "runtime",
       "manifestPath": "pnpm-lock.yaml",
       "installedVersion": "3.2.2",
-      "category": "no-fix",
+      "category": "mitigated",
       "reason": "domutils 4.1.0 为修复版本，但 cheerio 1.2.0 与 domutils 4.x 不兼容，当前无已发布兼容版本，暂无兼容升级路径；本仓代码与 PostlightParser bundle 无 getFeed/parseFeed 调用，当前路径不可达，若未来新增调用需重新评估。",
       "compensatingControls": [
         "当前代码与 PostlightParser bundle 无 getFeed/parseFeed 调用；保留全文提取输入边界（2MiB/深度128/标签10000、Worker 256MB/15s、并发2）作为纵深防护"

@@ -1,16 +1,16 @@
 # 依赖安全告警豁免记录（解释文档）
 
-> 最后更新：2026-12-30
+> 最后更新：2026-12-31
 > **机器事实源**：仓库根 `.github/dependfix-waivers.json`（dependfix v0.2，`schemaVersion: 2`，source=dependabot）。本文件保留为豁免理由、缓解措施、残余风险与复审/移除条件的解释文档，不再作为机器事实源。
-> **发布门禁状态**：本次仅完成台账迁移，发布门禁尚未切换到 repo-v1；切换需另行授权并完成等价双跑与审计记录。
-> 说明：无法立即安全升级的依赖告警须在机器事实源登记；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。本轮迁移经 owner 确认：owner/approvedBy=`CaoMeiYouRen`、approvedAt=`2026-12-30`、reviewBy/expiresAt=`2027-03-31`、category=`no-fix`。
+> **发布门禁状态**：本次仅完成台账迁移与类别更正，发布门禁尚未切换到 repo-v1；切换需另行授权并完成等价双跑与审计记录。
+> 说明：无法立即安全升级的依赖告警须在机器事实源登记；豁免不隐藏 Dependabot/`pnpm audit`，告警保持可见。本轮迁移经 owner 确认：owner/approvedBy=`CaoMeiYouRen`、approvedAt=`2026-12-30`、reviewBy/expiresAt=`2027-03-31`；2026-12-31 按用户裁定将 `category` 由 `no-fix` 更正为 `mitigated`（见下文「豁免类别更正（2026-12-31）」）。
 
 ## 豁免清单
 
 | 告警 | 严重级 | 受影响组件 | 本仓解析版本 | 状态 | reviewBy |
 |---|---|---|---|---|---|
-| `GHSA-42h4-gpjh-8xhf` / CVE-2026-145165（removeSubsets CPU） | High | `domutils`（`>=1.3.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（带缓解） | 2027-03-31 |
-| `GHSA-67qx-9g9r-35qr` / CVE-2026-145164（getFeed 媒体放大） | High | `domutils`（`>=2.8.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（当前路径不可达） | 2027-03-31 |
+| `GHSA-42h4-gpjh-8xhf` / CVE-2026-145165（removeSubsets CPU） | High | `domutils`（`>=1.3.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（`mitigated`，带缓解） | 2027-03-31 |
+| `GHSA-67qx-9g9r-35qr` / CVE-2026-145164（getFeed 媒体放大） | High | `domutils`（`>=2.8.0 <=4.0.2`） | `domutils@3.2.2` | 有条件豁免（`mitigated`，当前路径不可达） | 2027-03-31 |
 
 同依赖的 4 条 moderate 告警（`GHSA-qx47-vpjg-465w`、`GHSA-f3vc-4w2g-4762`、`GHSA-5pwf-qwq7-cwxj`、`GHSA-pvqx-4ghw-x6gp`）由同一 `domutils` 升级一并关闭，随上表共同复审；不在本表单独拆分。
 
@@ -47,3 +47,9 @@
 - 用户 2026-12-30 确认两条 domutils High 候选及审批元数据：owner/approvedBy=`CaoMeiYouRen`、approvedAt=`2026-12-30`、reviewBy/expiresAt=`2027-03-31`、category=`no-fix`、ticket=`docs/security-waivers.md`；正式条目见 `.github/dependfix-waivers.json`（schemaVersion 2）。
 - 只读验证：dependfix `gate --profile daily --waiver-source repo-v1` 返回 `validEntries=2`、`invalidWaiverEntries=0`、`alertsWaived=2`（#370/#371）、`effectiveUnfixed=1`（仅 Code Scanning #9 dismissed critical 阻断）；`gate-reconcile --profile daily --legacy-format none` 相对 `none` 基线记录 `falsePassInRepoV1=2`，原因是 `none` 基线没有任何豁免，不代表旧人工台账语义差异；旧人工台账在迁移前为权威，本文件保留理由、残余风险与移除条件。
 - 发布门禁未切换到 repo-v1，默认发布门禁/豁免来源保持现状；后续切换需另行授权并完成等价双跑与审计记录。Code Scanning Critical #9 不生成豁免候选且永不豁免。
+
+## 豁免类别更正（2026-12-31）
+
+- 用户 2026-12-31 裁定（`dec_dab04f39`）：`domutils@4.1.0` 已存在修复版本，本仓保留 `3.2.2` 是因 `cheerio@1.2.0` 与 `domutils@4.x` 不兼容，并非上游无修复版本，`no-fix` 语义不符；两条 domutils waiver 的 `category` 由 `no-fix` 更正为 `mitigated`，其余字段（`compensatingControls`、`owner`/`approvedBy`、`approvedAt`、`reviewBy`/`expiresAt`、`reason`、`installedVersion` 等）保持不变；原 `approvedAt=2026-12-30` 保留为原审批日期，类别更正依据另记为本节 2026-12-31 裁定。
+- dependfix v0.2 语义：`mitigated` 适用于带有效补偿控制 / 路径不可达但仍保留漏洞组件的 open High 告警，可用于 non-release（daily/weekly/phase-close）repo-v1 预览匹配；但 release 受控 repo-v1 仍仅接受 `no-fix` / `hard-fix`，因此本次类别更正后两条条目不作为发布放行依据（发布门禁仍未切换 repo-v1、默认保持 `none`）。
+- 只读复核（2026-12-31，命令含 `--code-scanning`）：`dependfix gate --profile daily --waiver-source repo-v1 --code-scanning` 校验 `validEntries=2`、`invalidWaiverEntries=0`、`expiredWaiverEntries=0`，两条均以 `mitigated` 命中 #370/#371；因 Code Scanning Critical #9 已在推送 `9cbec01` 后转为 `fixed`，本次 `effectiveUnfixed=0`、`blocking=[]`（2026-12-30 记录中的 `effectiveUnfixed=1` 对应当时 #9 仍为 dismissed critical 的状态，非豁免变化）；无需修改 `SECURITY.md`（仅引用机器事实源与本文）。
