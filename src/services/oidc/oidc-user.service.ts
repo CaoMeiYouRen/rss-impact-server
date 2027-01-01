@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto'
 import { Injectable, Logger } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
@@ -15,7 +16,9 @@ import { getAccessToken, getRandomCode } from '@/utils/helper'
  * 安全约束：
  * 1. 未知 sub 必须携带 email，避免 TypeORM 忽略 undefined 条件后绑定到首个用户；
  * 2. 只有 IdP 明确声明 email_verified === true 时，才允许按邮箱关联已有账号；
- * 3. 已绑定其他 auth0Id 的账号不允许被覆盖绑定。
+ * 3. 已有本地账号必须已完成邮箱验证，避免预注册的未验证账号被自动接管；
+ * 4. 已绑定其他 auth0Id 的账号不允许被覆盖绑定；
+ * 5. 关联或加固已绑定账号时重置密码为随机值、禁用密码登录、轮换 accessToken 并吊销既有会话。
  */
 @Injectable()
 export class OIDCUserService {
@@ -56,6 +59,10 @@ export class OIDCUserService {
                 user.emailVerified = email_verified === true
             }
             user.avatar = picture
+            if (user.disablePasswordLogin !== true) {
+                this.logger.warn(`检测到已绑定账号未禁用密码登录，按 OIDC 安全策略加固: userId=${user.id}`)
+                await this.hardenLinkedAccount(user)
+            }
             user = await this.repository.save(user)
             return user
         }
@@ -76,9 +83,14 @@ export class OIDCUserService {
                 this.logger.warn(`拒绝覆盖已绑定的 OIDC 账号: userId=${user.id}`)
                 throw new HttpError(409, '该账号已绑定其他第三方身份')
             }
+            if (user.emailVerified !== true) {
+                this.logger.warn(`拒绝自动关联未验证的本地账号: userId=${user.id}`)
+                throw new HttpError(403, '该邮箱已注册未验证的本地账号，无法自动关联 OIDC；请先使用原账号登录')
+            }
             user.auth0Id = auth0Id
             user.emailVerified = true
             user.avatar = picture
+            await this.hardenLinkedAccount(user)
             user = await this.repository.save(user)
             this.logger.log(`OIDC 账号绑定成功: userId=${user.id}`)
             return user
@@ -99,6 +111,18 @@ export class OIDCUserService {
             disablePasswordLogin: true, // 不允许密码登录
         }))
         return user
+    }
+
+    /**
+     * 加固 OIDC 关联账号：将本地密码重置为随机值（使旧密码失效）、禁用密码登录、
+     * 轮换访问令牌并吊销既有会话。
+     */
+    private async hardenLinkedAccount(user: User): Promise<void> {
+        user.disablePasswordLogin = true
+        user.password = randomBytes(32).toString('hex')
+        user.accessToken = getAccessToken('rss-impact')
+        const { destroySessionsByUserId } = await import('@/middlewares/session.middleware')
+        await destroySessionsByUserId(user.id)
     }
 
     /**

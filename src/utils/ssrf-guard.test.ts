@@ -270,6 +270,42 @@ describe('assertSafeUrlsInValue', () => {
             url: 'https://example.com/',
         }, { ...strictOptions, skipKeys: ['proxy'] })).resolves.toBeUndefined()
     })
+
+    it.each([
+        ' http://127.0.0.1:3000/',
+        '\thttp://127.0.0.1:3000/',
+        '\nhttp://127.0.0.1:3000/',
+        '\rhttp://127.0.0.1:3000/',
+        '\u000bhttp://127.0.0.1:3000/',
+        '\fhttp://127.0.0.1:3000/',
+        '\u0000http://127.0.0.1:3000/',
+        'http:127.0.0.1:3000',
+        'http://10.0.0.1/',
+        'http://172.16.0.1/',
+        'http://192.168.1.1/',
+        'http://[::1]:3000/',
+        'http://[fc00::1]/',
+        'http://169.254.169.254/latest/meta-data/',
+    ])('should reject obfuscated or internal url %p', async (url) => {
+        await expect(assertSafeUrlsInValue({ url }, strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+        await expect(assertSafeUrlsInValue({ option: { NTFY_URL: url } }, strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
+
+    it('should still allow public urls with leading whitespace', async () => {
+        await expect(assertSafeUrlsInValue({
+            url: '  https://example.com/',
+            nested: [' http://8.8.8.8/'],
+        }, strictOptions)).resolves.toBeUndefined()
+    })
+
+    it.each([
+        'http://',
+        ' https://',
+        '\u0000http://',
+        'http:/ /127.0.0.1',
+    ])('should fail closed on malformed url-like string %p', async (url) => {
+        await expect(assertSafeUrlsInValue({ url }, strictOptions)).rejects.toBeInstanceOf(SsrfBlockedError)
+    })
 })
 
 describe('proxy url guard', () => {

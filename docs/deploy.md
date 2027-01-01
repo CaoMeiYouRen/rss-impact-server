@@ -230,6 +230,10 @@ SSRF_GUARD_ENABLED=true
 # 允许 Hook/订阅访问私网、回环、CGNAT、ULA 地址。默认 false。
 # 云元数据地址（169.254.169.254、fd00:ec2::254 等）仍会被拒绝。
 SSRF_ALLOW_PRIVATE_NETWORK=false
+# push-all-in-one 库级纵深防御：false 时拒绝私网/回环/单标签主机名（默认收紧）。
+# 该库开关为全有/全无；确需向私网通知目标（如本地 OneBot/PushDeer/SMTP）推送时，需显式设为 true，
+# 再由上方 SSRF_ALLOW_PRIVATE_NETWORK / SSRF_ALLOWED_CIDRS 约束具体范围。
+PUSH_SSRF_ALLOW_PRIVATE_NETWORK=false
 # 额外放行的 CIDR，逗号分隔，优先级最高。例如：192.168.1.0/24,10.0.0.0/8
 SSRF_ALLOWED_CIDRS=''
 # 额外封禁的 CIDR，逗号分隔
@@ -245,6 +249,7 @@ SSRF_BLOCKED_CIDRS=''
 -   域名会在**建立连接时**解析并校验，且校验结果与真正连接的地址一致，可防止 DNS rebinding 和 302 跳转绕过。
 -   代理配置（`ProxyConfig.url`）同样会校验：默认拒绝回环、私网与云元数据代理；本地 Clash 等代理需用 `SSRF_ALLOWED_CIDRS='127.0.0.1/32'` 或 `SSRF_ALLOW_PRIVATE_NETWORK=true` 放行。
 -   邮件推送的 SMTP 主机（`config.EMAIL_HOST`）不是 URL，会单独做 DNS 解析与地址校验；自建 SMTP 需同样用 `SSRF_ALLOWED_CIDRS` 或 `SSRF_ALLOW_PRIVATE_NETWORK=true` 放行。
+-   通知配置中的字符串按 WHATWG URL 解析结果统一校验（覆盖前导空白/控制字符与 `http:host` 写法），并在 `push-all-in-one` 侧默认启用库级私网拦截（`PUSH_SSRF_ALLOW_PRIVATE_NETWORK=false`）作为纵深防御；该库级开关为全有/全无（设为 `true` 时库侧允许全部私网，仍拒绝元数据地址），确需访问私网通知目标时再显式设为 `true`，并由应用侧 `SSRF_ALLOW_PRIVATE_NETWORK` / `SSRF_ALLOWED_CIDRS` 约束具体范围。
 
 如果需要调用局域网内的服务（例如 Home Assistant、自建 Bark、NAS），推荐使用 CIDR 白名单精确放行：
 
@@ -277,7 +282,8 @@ SSRF_ALLOWED_CIDRS='192.168.1.0/24'
 -   IdP 会返回 `email_verified`，并且建议开启 “Require Email Verification”。
 -   不需要公开注册时，关闭 IdP 的 Sign Ups。
 -   `ADMIN_EMAIL` 使用真实可控邮箱，不要保留示例值。
--   `ENABLE_REGISTER=false` 不能阻止已有账号被 OIDC 绑定，安全修复必须升级到包含该修复的版本。
+-   启用 OIDC 时建议设置 `DISABLE_PASSWORD_REGISTER=true`（仅使用 OIDC 登录时可同时设置 `DISABLE_PASSWORD_LOGIN=true`），阻断攻击者预注册本地邮箱账号的路径。
+-   `ENABLE_REGISTER=false` 不能阻止已有账号被 OIDC 绑定，安全修复必须升级到包含该修复的版本；本版本拒绝关联未验证邮箱的本地账号，并会重置已关联账号的密码、吊销旧会话与轮换访问令牌。历史已绑定 OIDC 但未禁用密码登录的账号会在首次 OIDC 登录时执行加固，可能因此无法继续使用密码登录。
 
 # 🗄️ 数据库配置
 

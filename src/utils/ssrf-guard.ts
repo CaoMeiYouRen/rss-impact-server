@@ -435,6 +435,19 @@ export function isSafeHttpUrl(rawUrl: string, options: SsrfGuardOptions = {}): b
     }
 }
 
+function hasHttpSchemePrefix(value: string): boolean {
+    let index = 0
+    while (index < value.length) {
+        const char = value[index]
+        if (char.charCodeAt(0) <= 0x20 || /\s/.test(char)) {
+            index += 1
+            continue
+        }
+        break
+    }
+    return /^https?:/i.test(value.slice(index))
+}
+
 /**
  * 递归校验对象中所有 http/https URL 字符串。
  * 用于把配置对象交给第三方库发请求、无法在连接阶段接管 DNS 的场景。
@@ -448,7 +461,19 @@ export async function assertSafeUrlsInValue(
         return
     }
     if (typeof value === 'string') {
-        if (/^https?:\/\//i.test(value)) {
+        // 使用 WHATWG URL 解析器统一识别 URL，避免前导空白/控制字符或 http:host 形式绕过前缀正则；
+        // 与 push-all-in-one 的 new URL() 解析语义保持一致。
+        let parsed: URL
+        try {
+            parsed = new URL(value)
+        } catch {
+            // 形似 URL 但无法解析的字符串按 fail-closed 拒绝，避免未来调用方解析差异引入绕过
+            if (hasHttpSchemePrefix(value)) {
+                throw new SsrfBlockedError(`无效的 URL：${value}`)
+            }
+            return
+        }
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
             await assertSafeUrl(value, options)
         }
         return

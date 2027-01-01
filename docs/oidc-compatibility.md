@@ -58,6 +58,8 @@ OIDC_AUTO_DETECT=true
 OIDC 回调由 `express-openid-connect` 统一处理，会校验 `state`、`nonce`、PKCE、`iss` 和 `aud`。在此基础上，本服务还有以下安全约束：
 
 -   **只允许用已验证邮箱关联已有账号**：IdP 必须返回 `email_verified: true`，否则不会把该 OIDC 身份绑定到同邮箱的本地账号。
+-   **已有本地账号必须已完成邮箱验证**：未验证邮箱的本地账号（包括通过公开注册预注册的密码账号）不会被自动关联，避免攻击者保留密码/会话后接管账号。
+-   **关联/加固时清理凭据**：允许关联的已验证本地账号以及历史已绑定但未禁用密码登录的账号，会在 OIDC 登录时将本地密码重置为随机值、设置 `disablePasswordLogin=true`、轮换 `accessToken` 并吊销既有会话。
 -   **未知 sub 必须携带 email**：缺少 email 的 token 会被拒绝，避免空查询条件命中任意用户。
 -   **已绑定的账号不会被覆盖**：如果本地账号已经绑定其他 `auth0Id`，新的 OIDC 身份不能顶掉原绑定。
 -   **不会自动信任未验证邮箱**：即使 IdP 允许未验证邮箱登录，也只能创建新用户，不能接管已有账号。
@@ -66,8 +68,9 @@ OIDC 回调由 `express-openid-connect` 统一处理，会校验 `state`、`nonc
 
 1. 不需要公开注册时，在 IdP 中关闭 Sign Ups。
 2. 需要公开注册时，开启 “Require Email Verification”。
-3. `ADMIN_EMAIL` 使用真实可控的邮箱，不要保留 `admin@example.com` 这类示例值。
-4. 如果 IdP 不返回 `email_verified`，已有本地账号首次使用 OIDC 登录时会被拒绝，需要继续使用原登录方式；当前版本不提供自动关联。
+3. 启用 OIDC 时设置 `DISABLE_PASSWORD_REGISTER=true`；仅使用 OIDC 登录时可同时设置 `DISABLE_PASSWORD_LOGIN=true`，阻断本地预注册账号路径。
+4. `ADMIN_EMAIL` 使用真实可控的邮箱，不要保留 `admin@example.com` 这类示例值。
+5. 如果 IdP 不返回 `email_verified`，已有本地账号首次使用 OIDC 登录时会被拒绝，需要继续使用原登录方式；当前版本不提供自动关联。
 
 ## 配置说明
 

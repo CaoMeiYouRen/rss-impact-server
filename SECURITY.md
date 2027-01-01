@@ -76,8 +76,9 @@
 ## 部署基线
 
 - 修改 `SESSION_SECRET`、`ADMIN_PASSWORD`，关闭不必要的 `ENABLE_REGISTER` / `ENABLE_DEMO_ACCOUNT`。
+- 启用 OIDC 时设置 `DISABLE_PASSWORD_REGISTER=true`（仅使用 OIDC 登录时建议同时设置 `DISABLE_PASSWORD_LOGIN=true`），阻断本地预注册账号被关联的路径。
 - 通过反向代理提供 TLS，避免直接暴露服务端口。
-- 按需配置 `SSRF_ALLOWED_CIDRS`，不要长期关闭 SSRF 防护。
+- 按需配置 `SSRF_ALLOWED_CIDRS`，不要长期关闭 SSRF 防护；默认保持 `PUSH_SSRF_ALLOW_PRIVATE_NETWORK=false`（push-all-in-one 库级私网拦截，库侧开关为全有/全无），确需私网通知目标时再显式评估开启并由应用侧 CIDR 约束。
 - 在容器或主机层限制不必要的出站访问。
 
 更多说明见 [部署文档](./docs/deploy.md) 与 [OIDC 兼容配置指南](./docs/oidc-compatibility.md)。

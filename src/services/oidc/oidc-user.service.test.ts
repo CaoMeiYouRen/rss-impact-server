@@ -1,6 +1,13 @@
 import { Logger } from '@nestjs/common'
 import { OIDCUserService } from './oidc-user.service'
 import { User } from '@/db/models/user.entity'
+import { destroySessionsByUserId } from '@/middlewares/session.middleware'
+
+jest.mock('@/middlewares/session.middleware', () => ({
+    destroySessionsByUserId: jest.fn(),
+}))
+
+const mockDestroySessionsByUserId = destroySessionsByUserId as jest.Mock
 
 interface TestSession {
     uid?: number
@@ -35,7 +42,7 @@ function createService(options: { users?: User[] } = {}) {
     return { service, repository }
 }
 
-function createUser(overrides: Partial<User> = {}): User {
+function createUser(overrides: Partial<User> = {}, extra: Partial<User> = {}): User {
     return {
         id: 1,
         username: 'admin',
@@ -44,6 +51,7 @@ function createUser(overrides: Partial<User> = {}): User {
         roles: ['admin'],
         auth0Id: null,
         ...overrides,
+        ...extra,
     } as User
 }
 
@@ -60,6 +68,7 @@ describe('OIDCUserService.login', () => {
         jest.spyOn(Logger.prototype, 'warn').mockImplementation()
         jest.spyOn(Logger.prototype, 'log').mockImplementation()
         jest.spyOn(Logger.prototype, 'debug').mockImplementation()
+        mockDestroySessionsByUserId.mockReset()
     })
 
     afterEach(() => {
@@ -112,22 +121,123 @@ describe('OIDCUserService.login', () => {
         expect(session.uid).toBeUndefined()
     })
 
-    it('已验证邮箱可以绑定未绑定 auth0Id 的已有账号', async () => {
-        const user = createUser({ auth0Id: null })
+    it('已验证邮箱且已禁用密码登录的本地账号可以安全绑定并清理凭据', async () => {
+        const user = createUser({ auth0Id: null, emailVerified: true, disablePasswordLogin: true })
         const { service, repository } = createService({ users: [user] })
         const session = createSession()
 
         await login(service, {
-            sub: 'auth0|attacker',
+            sub: 'auth0|victim',
             email: 'admin@example.com',
             email_verified: true,
         }, session)
 
-        expect(user.auth0Id).toBe('auth0|attacker')
+        expect(user.auth0Id).toBe('auth0|victim')
         expect(user.emailVerified).toBe(true)
+        expect(user.disablePasswordLogin).toBe(true)
+        expect(user.password).toBeTruthy()
+        expect(user.accessToken).toBeTruthy()
+        expect(mockDestroySessionsByUserId).toHaveBeenCalledWith(user.id)
         expect(repository.save).toHaveBeenCalledWith(user)
         expect(session.uid).toBe(user.id)
         expect(session.save).toHaveBeenCalled()
+    })
+
+    it('预注册的本地密码账号不能凭已验证邮箱自动关联', async () => {
+        const user = createUser({ auth0Id: null, emailVerified: false, disablePasswordLogin: false }, { password: 'attacker-password' })
+        const { service, repository } = createService({ users: [user] })
+        const session = createSession()
+
+        await expect(login(service, {
+            sub: 'auth0|victim',
+            email: 'admin@example.com',
+            email_verified: true,
+        }, session)).rejects.toMatchObject({ status: 403 })
+
+        expect(user.auth0Id).toBeNull()
+        expect(user.emailVerified).toBe(false)
+        expect(user.disablePasswordLogin).toBe(false)
+        expect(repository.save).not.toHaveBeenCalled()
+        expect(mockDestroySessionsByUserId).not.toHaveBeenCalled()
+        expect(session.uid).toBeUndefined()
+    })
+
+    it('已验证邮箱的本地账号关联时应清理密码、禁用密码登录并吊销会话', async () => {
+        const user = createUser({ auth0Id: null, emailVerified: true, disablePasswordLogin: false }, { password: 'legacy-password', accessToken: 'old-token' })
+        const { service, repository } = createService({ users: [user] })
+        const session = createSession()
+
+        await login(service, {
+            sub: 'auth0|victim',
+            email: 'admin@example.com',
+            email_verified: true,
+        }, session)
+
+        expect(user.auth0Id).toBe('auth0|victim')
+        expect(user.emailVerified).toBe(true)
+        expect(user.disablePasswordLogin).toBe(true)
+        expect(user.password).toBeTruthy()
+        expect(user.password).not.toBe('legacy-password')
+        expect(user.accessToken).not.toBe('old-token')
+        expect(mockDestroySessionsByUserId).toHaveBeenCalledWith(user.id)
+        expect(repository.save).toHaveBeenCalledWith(user)
+        expect(session.uid).toBe(user.id)
+    })
+
+    it('已禁用密码登录但邮箱未验证的本地账号不能自动关联', async () => {
+        const user = createUser({ auth0Id: null, emailVerified: false, disablePasswordLogin: true })
+        const { service, repository } = createService({ users: [user] })
+        const session = createSession()
+
+        await expect(login(service, {
+            sub: 'auth0|victim',
+            email: 'admin@example.com',
+            email_verified: true,
+        }, session)).rejects.toMatchObject({ status: 403 })
+
+        expect(user.auth0Id).toBeNull()
+        expect(repository.save).not.toHaveBeenCalled()
+        expect(session.uid).toBeUndefined()
+    })
+
+    it('吊销既有会话失败时不落库且不建立登录会话', async () => {
+        const user = createUser({ auth0Id: null, emailVerified: true, disablePasswordLogin: false }, { password: 'legacy-password' })
+        const { service, repository } = createService({ users: [user] })
+        const session = createSession()
+        mockDestroySessionsByUserId.mockRejectedValueOnce(new Error('session store unavailable'))
+
+        await expect(login(service, {
+            sub: 'auth0|victim',
+            email: 'admin@example.com',
+            email_verified: true,
+        }, session)).rejects.toThrow('session store unavailable')
+
+        expect(repository.save).not.toHaveBeenCalled()
+        expect(session.uid).toBeUndefined()
+    })
+
+    it('已绑定账号若仍可密码登录，应在 OIDC 登录时加固并吊销旧会话', async () => {
+        const user = createUser({
+            auth0Id: 'auth0|victim',
+            emailVerified: true,
+            disablePasswordLogin: false,
+        }, { password: 'attacker-password', accessToken: 'old-token' })
+        const { service, repository } = createService({ users: [user] })
+        const session = createSession()
+
+        await login(service, {
+            sub: 'auth0|victim',
+            email: 'admin@example.com',
+            email_verified: true,
+        }, session)
+
+        expect(user.disablePasswordLogin).toBe(true)
+        expect(user.password).toBeTruthy()
+        expect(user.password).not.toBe('attacker-password')
+        expect(user.accessToken).not.toBe('old-token')
+        expect(mockDestroySessionsByUserId).toHaveBeenCalledWith(user.id)
+        expect(repository.save).toHaveBeenCalledWith(user)
+        expect(session.uid).toBe(user.id)
     })
 
     it('已验证邮箱也不能覆盖其他 auth0Id 绑定', async () => {
