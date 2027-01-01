@@ -1,5 +1,14 @@
 # rss-impact-server
 
+## [1.19.13](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.12...v1.19.13) (2027-01-01)
+
+
+### 🐛 Bug 修复
+
+* **security:** 修复请求伪造告警误报并加固 SSRF 校验 ([961eff1](https://github.com/CaoMeiYouRen/rss-impact-server/commit/961eff1)), closes [#9](https://github.com/CaoMeiYouRen/rss-impact-server/issues/9)
+* **security:** 加固通知 SSRF 校验并阻止 OIDC 预注册账号接管 ([7bf1f06](https://github.com/CaoMeiYouRen/rss-impact-server/commit/7bf1f06))
+* **security:** 升级 js-yaml 与 ws 修复 P0 高危告警 ([d893f12](https://github.com/CaoMeiYouRen/rss-impact-server/commit/d893f12))
+
 ## [1.19.12](https://github.com/CaoMeiYouRen/rss-impact-server/compare/v1.19.11...v1.19.12) (2026-12-26)
 
 
